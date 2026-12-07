@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png?v=2">
 <link rel="manifest" href="manifest.json?v=2">
 <title>স্বপ্ননীড় উলামা সংঘ — হিসাব</title>
-<link rel="stylesheet" href="style.css?v=44">
+<link rel="stylesheet" href="style.css?v=45">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -144,6 +144,7 @@
           <option value="assets">অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা</option>
           <option value="notices">নোটিশ ব্যবস্থাপনা</option>
           <option value="dividends">সদস্য লভ্যাংশ প্রকাশ/গোপন</option>
+          <option value="admins">অ্যাডমিন ব্যবস্থাপনা</option>
         </select>
         <button type="button" class="btn btn-primary admin-open" id="manageOpen">অনুসন্ধান করুন</button>
       </div>
@@ -156,19 +157,21 @@
         <div id="manageAssets" class="admin-data"><h3>🏦 অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা</h3><div id="adminAssets" class="table-wrap"></div></div>
         <div id="manageNotices" class="admin-data"><h3>📢 নোটিশ ব্যবস্থাপনা</h3><div id="adminNotices" class="table-wrap"></div></div>
         <div id="manageDividends" class="admin-data"><h3>💰 সদস্য লভ্যাংশ প্রকাশ/গোপন</h3><div id="adminDividends" class="table-wrap"></div></div>
+        <div id="manageAdmins" class="admin-data">
+          <section class="admin-user-panel" aria-labelledby="adminUsersHeading">
+            <h2 id="adminUsersHeading" class="choose-title">🛡️ অ্যাডমিন ব্যবস্থাপনা</h2>
+            <p class="muted">নতুন ব্যক্তিকে আগে Supabase Authentication → Users-এ অ্যাকাউন্ট তৈরি/ইনভাইট করুন। এরপর তার User UID এখানে যোগ করুন।</p>
+            <form id="adminUserForm" class="admin-user-form">
+              <label for="newAdminUid">নতুন অ্যাডমিনের Supabase User UID</label>
+              <input id="newAdminUid" type="text" autocomplete="off" spellcheck="false" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+              <button class="btn btn-primary" type="submit">＋ অ্যাডমিন যুক্ত করুন</button>
+            </form>
+            <h3>বর্তমান অ্যাডমিন তালিকা</h3>
+            <div id="adminUsersList" class="table-wrap"><div class="muted">তালিকা লোড হচ্ছে...</div></div>
+            <p class="muted admin-user-note">নিরাপত্তার জন্য নিজের অ্যাকাউন্ট নিজে থেকে বাদ দেওয়া যাবে না। Supabase Dashboard-এর Administrator অনুমতি এই তালিকা থেকে আলাদা।</p>
+          </section>
+        </div>
       </div>
-      <section class="admin-user-panel" aria-labelledby="adminUsersHeading">
-        <h2 id="adminUsersHeading" class="choose-title">🛡️ অ্যাডমিন ব্যবস্থাপনা</h2>
-        <p class="muted">নতুন ব্যক্তিকে আগে Supabase Authentication → Users-এ অ্যাকাউন্ট তৈরি/ইনভাইট করুন। এরপর তার User UID এখানে যোগ করুন।</p>
-        <form id="adminUserForm" class="admin-user-form">
-          <label for="newAdminUid">নতুন অ্যাডমিনের Supabase User UID</label>
-          <input id="newAdminUid" type="text" autocomplete="off" spellcheck="false" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-          <button class="btn btn-primary" type="submit">＋ অ্যাডমিন যুক্ত করুন</button>
-        </form>
-        <h3>বর্তমান অ্যাডমিন তালিকা</h3>
-        <div id="adminUsersList" class="table-wrap"><div class="muted">তালিকা লোড হচ্ছে...</div></div>
-        <p class="muted admin-user-note">নিরাপত্তার জন্য নিজের অ্যাকাউন্ট নিজে থেকে বাদ দেওয়া যাবে না। Supabase Dashboard-এর Administrator অনুমতি এই তালিকা থেকে আলাদা।</p>
-      </section>
       <div id="adminMsg" class="message"></div>
     </div>
   </section>

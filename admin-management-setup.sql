@@ -34,6 +34,6 @@ with check ((select public.is_current_admin()));
 drop policy if exists admin_users_delete_by_admin on public.admin_users;
 create policy admin_users_delete_by_admin
 on public.admin_users for delete to authenticated
-using ((select public.is_current_admin()));
+using (user_id <> (select auth.uid()) and (select public.is_current_admin()));
 
 grant select, insert, delete on public.admin_users to authenticated;
