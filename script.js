@@ -1,11 +1,88 @@
+// Supabase client: keep the official browser fetch path untouched.
+// A custom global fetch wrapper can turn normal Auth/network failures into
+// generic "Failed to fetch" errors on some mobile browsers/WebViews.
 const sb=(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY)
-  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
+  ?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY,{
+      auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}
+    }):null;
 
 const months=['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
 const money=n=>`৳ ${Number(n||0).toLocaleString('bn-BD')}`;
 const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const q=id=>document.getElementById(id);
 let members=[],payments=[],profits=[],expenses=[],assets=[],notices=[],dividendVisibility=[],adminUser=null,years=[];
+const DEFAULT_LAUNCH_BACKGROUND='#ffffff';
+let appSettings={launch_background_color:DEFAULT_LAUNCH_BACKGROUND};
+const DEFAULT_WEB_SETTINGS={
+  site_name:'স্বপ্ননীড় উলামা সংঘ',site_tagline:'সংস্থার হিসাব অনলাইনে দেখুন',site_address:'মোমেনশাহী, ঢাকা, বাংলাদেশ',site_phone:'',site_email:'',site_facebook:'',site_youtube:'',site_website:'',site_logo:'',
+  colors:{primary:'#0b6b4b',secondary:'#d6a21a',background:'#f4f8f6',header:'#0b6b4b',footer:'#075238',button:'#0b6b4b',text:'#1d2925',launch:'#ffffff'},
+  menu:[
+    {id:'personal',icon:'👤',label:'সদস্যদের ব্যক্তিগত হিসাব',enabled:true},{id:'members',icon:'👥',label:'সকল সদস্যদের হিসাব',enabled:true},{id:'due',icon:'📊',label:'সংস্থার মোট হিসাব',enabled:true},{id:'profitExpenseDetails',icon:'📋',label:'লভ্যাংশ ও খরচের বিবরণ',enabled:true},{id:'fund',icon:'💰',label:'অবশিষ্ট তহবিলের খাত',enabled:true},{id:'notices',icon:'📢',label:'নোটিশ',enabled:true},{id:'admin',icon:'🔐',label:'এডমিন প্যানেল',enabled:true}
+  ],
+  add_options:[
+    {id:'member',label:'নতুন সদস্য',enabled:true},{id:'payment',label:'মাসিক জমা',enabled:true},{id:'profit',label:'লভ্যাংশ',enabled:true},{id:'expense',label:'বিবিধ খরচ',enabled:true},{id:'asset',label:'অবশিষ্ট তহবিলের খাত',enabled:true},{id:'notice',label:'নোটিশ',enabled:true}
+  ],
+  manage_options:[
+    {id:'members',label:'সদস্য ব্যবস্থাপনা',enabled:true},{id:'payments',label:'জমা ব্যবস্থাপনা',enabled:true},{id:'profits',label:'লভ্যাংশ ব্যবস্থাপনা',enabled:true},{id:'expenses',label:'খরচ ব্যবস্থাপনা',enabled:true},{id:'assets',label:'অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা',enabled:true},{id:'notices',label:'নোটিশ ব্যবস্থাপনা',enabled:true},{id:'dividends',label:'সদস্য লভ্যাংশ প্রকাশ/গোপন',enabled:true},{id:'settings',label:'⚙️ সফটওয়্যার সেটিংস',enabled:true}
+  ],
+  footer_text:'সকল অধিকার সংরক্ষিত'
+};
+const COLOR_PALETTE=[
+['Swapnoneer Green','#0b6b4b'],['Deep Green','#075238'],['Emerald','#10b981'],['Forest Green','#228b22'],['Mint','#3eb489'],['Sage','#9caf88'],['Olive','#808000'],['Lime','#84cc16'],
+['Blue','#0000ff'],['Royal Blue','#4169e1'],['Cobalt','#0047ab'],['Sky Blue','#38bdf8'],['Light Blue','#87ceeb'],['Navy Blue','#1455a8'],['Teal','#008080'],['Turquoise','#40e0d0'],['Cyan','#00d9e8'],['Aqua','#00ffff'],
+['Purple','#800080'],['Royal Purple','#7851a9'],['Violet','#ee55ee'],['Lavender','#e6e6fa'],['Mauve','#b784a7'],['Indigo','#4b0082'],['Magenta','#ff00ff'],['Plum','#8e4585'],
+['Red','#ff1b1b'],['Crimson','#dc143c'],['Scarlet','#ff2400'],['Maroon','#a00000'],['Burgundy','#800020'],['Rose','#e11d48'],['Pink','#f45cae'],['Hot Pink','#ff69b4'],['Coral','#ff7f50'],['Salmon','#fa8072'],
+['Orange','#ffa500'],['Tangerine','#f97316'],['Peach','#ffdab9'],['Amber','#f59e0b'],['Gold','#ffd700'],['Mustard','#ffcc33'],['Yellow','#fff000'],['Lemon','#fff44f'],['Cream','#fffdd0'],
+['Brown','#8b4513'],['Chocolate','#7b3f00'],['Bronze','#cd7f32'],['Copper','#b87333'],['Rust','#b7410e'],['Tan','#d2b48c'],['Beige','#f5f5dc'],
+['Black','#000000'],['Charcoal','#36454f'],['Dark Gray','#4b5563'],['Gray','#bdbdbd'],['Silver','#c0c0c0'],['Light Gray','#e5e7eb'],['White','#ffffff'],
+['Deep Sea','#0f4c5c'],['Petrol Blue','#006b78'],['Ocean','#0077b6'],['Denim','#1560bd'],['Periwinkle','#ccccff'],['Lilac','#c8a2c8'],['Raspberry','#e30b5c'],['Terracotta','#e2725b'],['Apricot','#fbceb1'],['Khaki','#c3b091'],['Midnight','#191970'],['Slate','#708090'],['Graphite','#41424c'],['Ivory','#fffff0']
+];
+function deepCloneSettings(){return JSON.parse(JSON.stringify(DEFAULT_WEB_SETTINGS))}
+function mergeSettings(raw){const out=deepCloneSettings();if(raw&&typeof raw==='object'){Object.keys(out).forEach(k=>{if(k==='colors'&&raw.colors)Object.assign(out.colors,raw.colors);else if(Array.isArray(out[k])&&Array.isArray(raw[k])){const map=new Map(raw[k].map(x=>[String(x.id),x]));out[k]=out[k].map(x=>({...x,...(map.get(String(x.id))||{})}));}else if(typeof raw[k]==='string')out[k]=raw[k]});if(raw.launch_background_color)out.colors.launch=raw.launch_background_color}return out}
+function applyWebSettings(raw){appSettings=mergeSettings(raw);const c=appSettings.colors;const root=document.documentElement;root.style.setProperty('--green',c.primary);root.style.setProperty('--green-dark',c.primary);root.style.setProperty('--green-soft',c.primary+'18');root.style.setProperty('--gold',c.secondary);root.style.setProperty('--gold-soft',c.secondary+'18');root.style.setProperty('--site-header',c.header);root.style.setProperty('--site-bg',c.background);root.style.setProperty('--site-footer',c.footer);root.style.setProperty('--site-button',c.button);root.style.setProperty('--text',c.text);root.style.setProperty('--launch-bg',c.launch);
+document.body.style.backgroundColor=c.background;document.title=appSettings.site_name+' — হিসাব';document.querySelectorAll('#siteNameHeader,#siteNameHero,#footerSiteName').forEach(e=>e.textContent=appSettings.site_name);if(q('siteTaglineHeader'))q('siteTaglineHeader').textContent=appSettings.site_tagline;if(q('siteAddressHero'))q('siteAddressHero').textContent=appSettings.site_address;if(q('footerSub'))q('footerSub').textContent=appSettings.footer_text;if(q('footerContact')){const parts=[];if(appSettings.site_phone)parts.push('📞 '+esc(appSettings.site_phone));if(appSettings.site_email)parts.push('✉️ '+esc(appSettings.site_email));q('footerContact').innerHTML=parts.join(' · ')}if(q('footerSocial')){const links=[];if(appSettings.site_facebook)links.push(`<a href="${esc(appSettings.site_facebook)}" target="_blank" rel="noopener noreferrer">Facebook</a>`);if(appSettings.site_youtube)links.push(`<a href="${esc(appSettings.site_youtube)}" target="_blank" rel="noopener noreferrer">YouTube</a>`);if(appSettings.site_website)links.push(`<a href="${esc(appSettings.site_website)}" target="_blank" rel="noopener noreferrer">Website</a>`);q('footerSocial').innerHTML=links.join(' · ')}const logo=appSettings.site_logo||'Swapnoneer logo.png';['siteLogoImg','siteLogoDrawer','appLaunchLogo'].forEach(id=>{if(q(id))q(id).src=logo});applyLaunchBackground(c.launch);applyMenuSettings();applyAdminOptionSettings();fillSettingsEditor()}
+function applyMenuSettings(){const menuMap=new Map((appSettings.menu||[]).map(x=>[x.id,x]));document.querySelectorAll('#mobileMenu a[data-view]').forEach(a=>{const x=menuMap.get(a.dataset.view);if(!x)return;a.style.display=x.enabled?'flex':'none';const icon=a.querySelector('span');if(icon)icon.textContent=x.icon||'';const label=a.querySelector('.menu-label');if(label)label.textContent=x.label||'';a.href='#'+a.dataset.view});route()}
+function applyAdminOptionSettings(){[['add_options','addSelect'],['manage_options','manageSelect']].forEach(([key,id])=>{const map=new Map((appSettings[key]||[]).map(x=>[x.id,x]));document.querySelectorAll('#'+id+' option[data-setting-key]').forEach(o=>{const x=map.get(o.dataset.settingKey);if(x){const enabled=(x.id==='settings'&&id==='manageSelect')?true:!!x.enabled;o.textContent=x.label;o.hidden=!enabled;o.disabled=!enabled}})});}
+function fillSettingsEditor(){const fields={siteName:'site_name',siteTagline:'site_tagline',siteAddress:'site_address',sitePhone:'site_phone',siteEmail:'site_email',siteFacebook:'site_facebook',siteYoutube:'site_youtube',siteWebsite:'site_website',siteLogo:'site_logo'};Object.entries(fields).forEach(([id,k])=>{if(q(id))q(id).value=appSettings[k]||''});const labels={primary:'প্রধান রং',secondary:'দ্বিতীয় রং',background:'পেজের ব্যাকগ্রাউন্ড',header:'Header রং',footer:'Footer রং',button:'Button রং',text:'Text রং',launch:'Launch Screen রং'};if(q('colorSettingsGrid'))q('colorSettingsGrid').innerHTML=Object.entries(labels).map(([key,label])=>{const value=String(appSettings.colors[key]||'#ffffff').toLowerCase();const name=(COLOR_PALETTE.find(([n,v])=>v===value)||['Custom',value])[0];return `<div class="color-setting-block"><div class="color-setting-head"><b>${label}</b><span class="color-name">${name}</span></div><button type="button" class="color-open-btn" data-open-color="${key}"><span class="color-preview" style="background:${value}"></span><span><strong>${name}</strong><small>${value}</small></span><span class="color-open-arrow">🎨 পরিবর্তন</span></button><input type="hidden" data-color-text="${key}" value="${value}"></div>`}).join('');q('menuSettingsList').innerHTML=(appSettings.menu||[]).map(x=>`<div class="setting-row" data-id="${x.id}"><span class="setting-fixed">${x.id}</span><input data-setting-label value="${esc(x.label)}"><input data-setting-icon class="icon-input" value="${esc(x.icon)}" maxlength="4"><label class="switch"><input type="checkbox" data-setting-enabled ${x.enabled?'checked':''}><span></span></label></div>`).join('');q('addOptionsSettingsList').innerHTML=(appSettings.add_options||[]).map(x=>`<div class="setting-row" data-id="${x.id}"><span class="setting-fixed">${x.id}</span><input data-setting-label value="${esc(x.label)}"><label class="switch"><input type="checkbox" data-setting-enabled ${x.enabled?'checked':''}><span></span></label></div>`).join('');q('manageOptionsSettingsList').innerHTML=(appSettings.manage_options||[]).map(x=>`<div class="setting-row" data-id="${x.id}"><span class="setting-fixed">${x.id}</span><input data-setting-label value="${esc(x.label)}"><label class="switch"><input type="checkbox" data-setting-enabled ${x.enabled?'checked':''}><span></span></label></div>`).join('');}
+function openColorPalette(key){const current=String(appSettings.colors[key]||'#ffffff').toLowerCase();const labels={primary:'প্রধান রং',secondary:'দ্বিতীয় রং',background:'পেজের ব্যাকগ্রাউন্ড',header:'Header রং',footer:'Footer রং',button:'Button রং',text:'Text রং',launch:'Launch Screen রং'};let modal=q('colorPaletteModal');if(!modal){modal=document.createElement('div');modal.id='colorPaletteModal';modal.className='color-modal-backdrop';document.body.appendChild(modal)}modal.innerHTML=`<div class="color-modal" role="dialog" aria-modal="true"><div class="color-modal-head"><div><h3>🎨 ${labels[key]||'রং নির্বাচন'}</h3><p>নিচ থেকে পছন্দের রং নির্বাচন করুন</p></div><button type="button" class="color-modal-close" data-color-cancel>×</button></div><div class="color-modal-grid">${COLOR_PALETTE.map(([n,v])=>`<button type="button" class="modal-palette-swatch ${current===v?'selected':''}" data-modal-color="${v}" title="${n}"><span style="background:${v}"></span><small>${n}</small></button>`).join('')}</div><div class="color-custom-row"><label>নিজের রং <input id="modalCustomColor" type="color" value="${validHexColor(current)?current:'#ffffff'}"></label><input id="modalHexColor" type="text" value="${current}" maxlength="7" placeholder="#000000"><button type="button" class="color-modal-preview" id="modalPreview" style="background:${current}"></button></div><div class="color-modal-actions"><button type="button" class="btn btn-light" data-color-cancel>বাতিল</button><button type="button" class="btn btn-primary" data-color-apply>রং নির্বাচন</button></div></div>`;modal.hidden=false;const hex=q('modalHexColor'),custom=q('modalCustomColor'),preview=q('modalPreview');let chosen=current;const update=v=>{if(!validHexColor(v))return;chosen=v.toLowerCase();hex.value=chosen;custom.value=chosen;preview.style.background=chosen;modal.querySelectorAll('.modal-palette-swatch').forEach(b=>b.classList.toggle('selected',b.dataset.modalColor===chosen))};modal.querySelectorAll('[data-modal-color]').forEach(b=>b.addEventListener('click',()=>update(b.dataset.modalColor)));custom.addEventListener('input',()=>update(custom.value));hex.addEventListener('input',()=>{if(validHexColor(hex.value))update(hex.value)});modal.querySelectorAll('[data-color-cancel]').forEach(b=>b.addEventListener('click',()=>{modal.hidden=true}));modal.querySelector('[data-color-apply]').addEventListener('click',()=>{const input=document.querySelector(`[data-color-text="${key}"]`);if(input)input.value=chosen;const block=input?.closest('.color-setting-block');if(block){const sw=block.querySelector('.color-preview');const title=block.querySelector('.color-name');const nm=(COLOR_PALETTE.find(([n,v])=>v===chosen)||['Custom'])[0];if(sw)sw.style.background=chosen;if(title)title.textContent=nm;const strong=block.querySelector('.color-open-btn strong');const small=block.querySelector('.color-open-btn small');if(strong)strong.textContent=nm;if(small)small.textContent=chosen}modal.hidden=true});}
+
+function readSettingsEditor(){const out=mergeSettings(appSettings);const fields={siteName:'site_name',siteTagline:'site_tagline',siteAddress:'site_address',sitePhone:'site_phone',siteEmail:'site_email',siteFacebook:'site_facebook',siteYoutube:'site_youtube',siteWebsite:'site_website',siteLogo:'site_logo'};Object.entries(fields).forEach(([id,k])=>{out[k]=q(id)?.value.trim()||''});document.querySelectorAll('[data-color-text]').forEach(i=>{if(validHexColor(i.value))out.colors[i.dataset.colorText]=i.value.toLowerCase()});document.querySelectorAll('#menuSettingsList .setting-row').forEach(r=>{const x=out.menu.find(a=>a.id===r.dataset.id);if(x){x.label=r.querySelector('[data-setting-label]').value.trim()||x.label;x.icon=r.querySelector('.icon-input').value.trim()||x.icon;x.enabled=r.querySelector('[data-setting-enabled]').checked}});[['add_options','addOptionsSettingsList'],['manage_options','manageOptionsSettingsList']].forEach(([key,id])=>document.querySelectorAll('#'+id+' .setting-row').forEach(r=>{const x=out[key].find(a=>a.id===r.dataset.id);if(x){x.label=r.querySelector('[data-setting-label]').value.trim()||x.label;x.enabled=x.id==='settings'?true:r.querySelector('[data-setting-enabled]').checked}}));return out}
+async function loadAppSettings(){let raw=null;try{const local=localStorage.getItem('swapnoneer_web_settings');if(local)raw=JSON.parse(local)}catch(e){}applyWebSettings(raw||{});if(sb){try{const {data,error}=await sb.from('app_settings').select('settings').eq('id',1).maybeSingle();if(!error&&data&&data.settings)applyWebSettings(data.settings)}catch(e){console.warn('Web settings load skipped:',e)}}}
+async function uploadWebsiteLogo(file){
+  if(!adminUser){showMessage('অ্যাডমিন হিসেবে লগইন করুন।',false,'settingsMsg');return null}
+  if(!file)return null;
+  const allowed=['image/png','image/jpeg','image/webp'];
+  if(!allowed.includes(file.type)){showMessage('লোগোর জন্য PNG, JPG/JPEG অথবা WebP ছবি দিন।',false,'settingsMsg');return null}
+  if(file.size>3*1024*1024){showMessage('লোগোর ছবির সাইজ সর্বোচ্চ 3 MB হতে পারবে।',false,'settingsMsg');return null}
+  if(!sb){showMessage('Supabase সংযোগ পাওয়া যায়নি।',false,'settingsMsg');return null}
+  const ext=(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg');
+  const path='branding/logo-'+Date.now()+'.'+ext;
+  const btn=q('uploadLogoBtn');if(btn){btn.disabled=true;btn.textContent='⏳ লোগো আপলোড হচ্ছে...'}
+  try{
+    const {error}=await sb.storage.from('website-assets').upload(path,file,{upsert:false,cacheControl:'3600',contentType:file.type});
+    if(error)throw error;
+    const {data}=sb.storage.from('website-assets').getPublicUrl(path);
+    const url=data?.publicUrl||'';
+    if(!url)throw new Error('Public logo URL পাওয়া যায়নি।');
+    q('siteLogo').value=url;
+    ['logoPreview','siteLogoImg','siteLogoDrawer','appLaunchLogo'].forEach(id=>{if(q(id))q(id).src=url});
+    appSettings.site_logo=url;
+    showMessage('লোগো সফলভাবে আপলোড হয়েছে। এখন “সব ওয়েব সেটিংস সংরক্ষণ” চাপুন।',true,'settingsMsg');
+    return url;
+  }catch(error){
+    console.error('Logo upload failed:',error);
+    showMessage('লোগো আপলোড হয়নি: '+String(error?.message||error),false,'settingsMsg');
+    return null;
+  }finally{if(btn){btn.disabled=false;btn.textContent='⬆️ লোগো আপলোড'}}
+}
+
+async function saveWebSettings(){if(!adminUser){showMessage('অ্যাডমিন হিসেবে লগইন করুন।',false,'settingsMsg');return}const next=readSettingsEditor();next.launch_background_color=next.colors.launch;let serverSaved=false;let serverError=null;if(sb){try{const result=await sb.from('app_settings').upsert({id:1,settings:next,launch_background_color:next.colors.launch,updated_at:new Date().toISOString()},{onConflict:'id'});serverError=result.error;serverSaved=!serverError}catch(e){serverError=e}}try{localStorage.setItem('swapnoneer_web_settings',JSON.stringify(next))}catch(e){}appSettings=next;applyWebSettings(next);if(serverSaved){showMessage('সব ওয়েব সেটিংস সফলভাবে সংরক্ষণ হয়েছে ✓',true,'settingsMsg')}else{console.warn('Web settings server save failed:',serverError);const msg=String(serverError?.message||serverError||'').toLowerCase();if(msg.includes('app_settings')||msg.includes('relation')||msg.includes('42p01')||msg.includes('pgrst205'))showMessage('সেটিংস এই ডিভাইসে সংরক্ষণ হয়েছে ✓। সব ডিভাইসে একসাথে দেখাতে Supabase-এ app_settings.sql একবার চালাতে হবে।',true,'settingsMsg');else if(msg.includes('permission')||msg.includes('42501')||msg.includes('row-level'))showMessage('সেটিংস এই ডিভাইসে সংরক্ষণ হয়েছে ✓, কিন্তু Supabase permission-এর কারণে server-এ সংরক্ষণ হয়নি।',false,'settingsMsg');else showMessage('সেটিংস এই ডিভাইসে সংরক্ষণ হয়েছে ✓, কিন্তু Supabase server sync হয়নি।',false,'settingsMsg')}}
+
+function resetWebSettings(){if(!confirm('সব ওয়েব সেটিংস ডিফল্টে ফিরিয়ে দিতে চান?'))return;applyWebSettings(DEFAULT_WEB_SETTINGS);fillSettingsEditor();showMessage('ডিফল্ট সেটিংস নির্বাচন করা হয়েছে। সংরক্ষণ চাপুন।',true,'settingsMsg')}
+function validHexColor(v){return /^#[0-9A-Fa-f]{6}$/.test(String(v||'').trim())}
+function applyLaunchBackground(color){const c=validHexColor(color)?String(color).trim().toLowerCase():DEFAULT_LAUNCH_BACKGROUND;appSettings.launch_background_color=c;document.documentElement.style.setProperty('--launch-bg',c);const launch=q('appLaunchScreen');if(launch)launch.style.backgroundColor=c;try{localStorage.setItem('swapnoneer_launch_background_color',c)}catch(e){}}
+function fillSettingsForm(){fillSettingsEditor()}
+function hideLaunchScreen(){const el=q('appLaunchScreen');if(!el)return;el.classList.add('hide');el.remove();}
 // বার্ষিক হিসাবের মূল নিয়ম: প্রতি সদস্যের জন্য বছরে ১২ মাস × ৳৫০০ = ৳৬,০০০।
 // বকেয়া সবসময় বার্ষিক মোট পাওনা থেকে প্রকৃত পরিশোধ বাদ দিয়ে অটোমেটিক গণনা হবে।
 const MONTHLY_REQUIRED=500;
@@ -115,12 +192,15 @@ function remainingFund(){return totalPaid('all')+totalProfit('all')-totalExpense
 function currentFund(){return remainingFund()-totalAssets('all')}
 function downloadButton(kind){return `<div class="result-download"><button class="download-btn" type="button" onclick="${kind==='personal'?'downloadPersonalReport()':'downloadAllMembersReport()'}">⬇️ বিস্তারিত হিসাব ডাউনলোড</button></div>`}
 
+let dataLoadPromise=null;
+let dataLoaded=false;
+
 async function load(){
-  if(!sb){q('totalResult').innerHTML='<div class="empty-state">Supabase configuration পাওয়া যায়নি।</div>';return;}
+  // Apply cached/local settings immediately; remote settings load in the background.
+  loadAppSettings().catch(()=>{});
+  if(!sb){q('totalResult').innerHTML='<div class="empty-state">Supabase configuration পাওয়া যায়নি।</div>';hideLaunchScreen();return;}
   q('totalResult').innerHTML='<div class="loading">ডাটা লোড হচ্ছে...</div>';
-  // Supabase-এর একবারের select সাধারণত সর্বোচ্চ ১০০০টি row ফেরত দিতে পারে।
-  // ২০২১–২০২৪ সালের payments মোট ১৬৩৬টি হওয়ায় একবারে নিলে ২০২৩/২০২৪-এর
-  // পরের রেকর্ডগুলো বাদ পড়ে যাচ্ছিল। তাই শুধু payments-এর জন্য সব row page করে নেওয়া হচ্ছে।
+
   const fetchAllPayments=async()=>{
     const rows=[];
     const pageSize=1000;
@@ -132,22 +212,33 @@ async function load(){
     }
     return {data:rows,error:null};
   };
-  const [m,p,pr,e,a,n,dv]=await Promise.all([
-    sb.from('members').select('*').eq('status','active').order('serial_no',{ascending:true,nullsFirst:false}).order('created_at'),
-    fetchAllPayments(),
-    sb.from('profits').select('*').order('year'),
-    sb.from('expenses').select('*').order('date',{ascending:false}),
-    sb.from('assets').select('*').eq('status','active').order('date',{ascending:false}),
-    sb.from('notices').select('*').eq('status','published').order('publish_date',{ascending:false}),
-    sb.from('member_dividend_visibility').select('member_id,is_public')
-  ]);
-  const errors=[m,p,pr,e,a,n].filter(x=>x.error && x.error.code!=='42P01');
-  if(errors.length){console.error(...errors.map(x=>x.error));q('totalResult').innerHTML='<div class="empty-state">ডাটা লোড করতে সমস্যা হয়েছে। Supabase/RLS সেটিংস পরীক্ষা করুন।</div>';return;}
-  members=m.data||[];payments=p.data||[];profits=pr.data||[];expenses=e.data||[];assets=a.data||[];notices=n.data||[];dividendVisibility=dv?.data||[];
-  fillYearSelectors();fillMemberSelectors();
-  renderTotal();renderPersonalTotal();renderProfitExpenseDetails();renderFund();renderNotices();renderAllMembersPreview();
-  await checkAdmin();
+
+  try{
+    const [m,p,pr,e,a,n,dv]=await Promise.all([
+      sb.from('members').select('*').eq('status','active').order('serial_no',{ascending:true,nullsFirst:false}).order('created_at'),
+      fetchAllPayments(),
+      sb.from('profits').select('*').order('year'),
+      sb.from('expenses').select('*').order('date',{ascending:false}),
+      sb.from('assets').select('*').eq('status','active').order('date',{ascending:false}),
+      sb.from('notices').select('*').eq('status','published').order('publish_date',{ascending:false}),
+      sb.from('member_dividend_visibility').select('member_id,is_public')
+    ]);
+    const errors=[m,p,pr,e,a,n].filter(x=>x.error && x.error.code!=='42P01');
+    if(errors.length){
+      console.error(...errors.map(x=>x.error));
+      q('totalResult').innerHTML='<div class="empty-state">ডাটা লোড করতে সমস্যা হয়েছে। Supabase/RLS সেটিংস পরীক্ষা করুন।</div>';
+      return;
+    }
+    members=m.data||[];payments=p.data||[];profits=pr.data||[];expenses=e.data||[];assets=a.data||[];notices=n.data||[];dividendVisibility=dv?.data||[];
+    fillYearSelectors();fillMemberSelectors();
+    renderTotal();renderPersonalTotal();renderProfitExpenseDetails();renderFund();renderNotices();renderAllMembersPreview();
+    dataLoaded=true;
+  }catch(error){
+    console.error('Initial data load failed:',error);
+    q('totalResult').innerHTML='<div class="empty-state">Supabase থেকে তথ্য আনা যাচ্ছে না। Internet/Project connection পরীক্ষা করুন।</div>';
+  }
 }
+
 
 function renderPersonalTotal(){
   const deposit=totalPaid('all'),profit=totalProfit('all'),expense=totalExpense('all'),remaining=deposit+profit-expense;
@@ -389,31 +480,11 @@ function renderAdminData(){
   q('adminNotices').innerHTML=`<table><thead><tr><th>শিরোনাম</th><th class="name">বিবরণ</th><th>তারিখ</th><th>অ্যাকশন</th></tr></thead><tbody>`+notices.map(x=>`<tr><td>${esc(x.title)}</td><td class="name">${esc(x.description)}</td><td>${esc(x.publish_date||'')}</td><td class="row-actions"><button class="small-btn edit" onclick="editNotice('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('notices','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
   q('adminDividends').innerHTML=`<div class="dividend-admin-tools"><button type="button" class="btn btn-primary" onclick="makeAllDividendsPublic()">🟢 সকল সদস্যের লভ্যাংশ Public করুন</button></div><div class="dividend-admin-tools"><button type="button" class="btn danger" onclick="makeAllDividendsHidden()">🔴 সকল সদস্যের লভ্যাংশ Hide করুন</button></div><table><thead><tr><th>ক্রমিক</th><th class="name">সদস্য</th><th>সকল বছরের জমা</th><th>লভ্যাংশ</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody>`+orderedMembers.map((m,i)=>{const pub=isDividendPublic(m.id);return `<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name||'')}</td><td>${money(memberPaid(m,'all'))}</td><td>${money(memberDividend(m))}</td><td>${pub?'Public':'Hidden'}</td><td class="row-actions"><button class="small-btn ${pub?'del':'edit'}" onclick="toggleDividendVisibility('${esc(m.id)}',${!pub})">${pub?'Hide':'Public'}</button></td></tr>`}).join('')+`</tbody></table>`;
 
+  fillSettingsForm();
 }
-async function checkAdmin(){if(!sb)return;const {data:{session}}=await sb.auth.getSession();adminUser=session?.user||null;if(!adminUser){q('loginBox').hidden=false;q('adminBox').hidden=true;return}const {data,error}=await sb.from('admin_users').select('user_id').eq('user_id',adminUser.id).maybeSingle();if(error||!data){q('loginBox').hidden=false;q('adminBox').hidden=true;q('loginMsg').textContent='এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return}q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';renderAdminData();loadAdminUsers()}
-
-async function loadAdminUsers(){
-  if(!adminUser)return;const box=q('adminUsersList');if(!box)return;
-  const {data,error}=await sb.from('admin_users').select('user_id').order('user_id');
-  if(error){box.innerHTML='<div class="empty-state">অ্যাডমিন তালিকা লোড করা যায়নি। Supabase SQL/RLS সেটআপ পরীক্ষা করুন।</div>';return}
-  box.innerHTML='<table><thead><tr><th>ক্রম</th><th>Supabase User UID</th><th>অ্যাকশন</th></tr></thead><tbody>'+data.map((u,i)=>`<tr><td>${i+1}</td><td style="word-break:break-all">${esc(u.user_id)}</td><td class="row-actions">${String(u.user_id)===String(adminUser.id)?'<span class="muted">বর্তমান অ্যাকাউন্ট</span>':`<button type="button" class="small-btn del" onclick="removeAdminUser('${esc(u.user_id)}')">অ্যাডমিন বাদ দিন</button>`}</td></tr>`).join('')+'</tbody></table>';
-}
-async function addAdminUser(e){
-  e.preventDefault();if(!adminUser)return;const uid=q('newAdminUid').value.trim();
-  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if(!uuid.test(uid)){showMessage('সঠিক Supabase User UID দিন।',false);return}
-  if(uid===adminUser.id){showMessage('আপনি ইতিমধ্যে অ্যাডমিন।',false);return}
-  const {error}=await sb.from('admin_users').insert({user_id:uid});
-  if(error){showMessage(error.code==='23505'?'এই User UID আগেই অ্যাডমিন তালিকায় আছে।':'অ্যাডমিন যোগ করা যায়নি। SQL/RLS সেটআপ ও UID পরীক্ষা করুন।',false);return}
-  q('adminUserForm').reset();showMessage('নতুন অ্যাডমিন সফলভাবে যুক্ত হয়েছে।',true);await loadAdminUsers();
-}
-async function removeAdminUser(uid){
-  if(!adminUser||uid===adminUser.id)return;if(!confirm('এই ব্যক্তির অ্যাডমিন অনুমতি বাতিল করবেন?'))return;
-  const {error}=await sb.from('admin_users').delete().eq('user_id',uid);
-  if(error){showMessage('অ্যাডমিন বাদ দেওয়া যায়নি। Supabase SQL/RLS সেটআপ পরীক্ষা করুন।',false);return}
-  showMessage('অ্যাডমিন অনুমতি বাতিল করা হয়েছে।',true);await loadAdminUsers();
-}
-async function login(){if(!sb){showMessage('Supabase configuration পাওয়া যায়নি।',false,'loginMsg');return}showMessage('লগইন হচ্ছে...',true,'loginMsg');const {error}=await sb.auth.signInWithPassword({email:q('adminEmail').value.trim(),password:q('adminPassword').value});if(error){showMessage(error.message,false,'loginMsg');return}await checkAdmin();q('adminPassword').value=''}
+async function checkAdmin(){if(!sb)return;try{const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;adminUser=session?.user||null;if(!adminUser){q('loginBox').hidden=false;q('adminBox').hidden=true;return}const {data,error}=await sb.from('admin_users').select('user_id').eq('user_id',adminUser.id).maybeSingle();if(error||!data){q('loginBox').hidden=false;q('adminBox').hidden=true;q('loginMsg').textContent=error?'অ্যাডমিন অনুমতি যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return}q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';if(dataLoaded)await renderAdminData()}catch(error){console.error('Admin check failed:',error);adminUser=null;q('loginBox').hidden=false;q('adminBox').hidden=true;showMessage(formatSupabaseAuthError(error),false,'loginMsg')}}
+function formatSupabaseAuthError(error){const message=String(error?.message||error||'').trim();const status=Number(error?.status||0);if(error?.name==='AbortError')return 'Supabase উত্তর দিতে বেশি সময় নিচ্ছে। Internet বা Supabase Project connection পরীক্ষা করুন।';if(!message)return 'Supabase-এর সাথে সংযোগ করা যাচ্ছে না।';if(status===429)return 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';if(status===400)return /invalid login credentials/i.test(message)?'ইমেইল বা পাসওয়ার্ড সঠিক নয়।':'Supabase Auth request গ্রহণ করেনি: '+message;if(status>=500)return 'Supabase Auth সার্ভার থেকে উত্তর পাওয়া যাচ্ছে না। Project-এর Auth service পরীক্ষা করুন।';if(/failed to fetch|network|fetch|cors|load failed/i.test(message))return 'Supabase Auth request পাঠানো যাচ্ছে না। Internet, Project URL/Publishable Key, অথবা Auth service পরীক্ষা করুন।';return message}
+async function login(){if(!sb){showMessage('Supabase configuration পাওয়া যায়নি।',false,'loginMsg');return}const email=q('adminEmail').value.trim();const password=q('adminPassword').value;if(!email||!password){showMessage('ইমেইল ও পাসওয়ার্ড দিন।',false,'loginMsg');return}const btn=q('loginBtn');if(btn){btn.disabled=true;btn.dataset.oldText=btn.textContent;btn.textContent='লগইন হচ্ছে...'}showMessage('লগইন হচ্ছে...',true,'loginMsg');try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){showMessage(formatSupabaseAuthError(error),false,'loginMsg');return}adminUser=data?.user||null;q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser?.email||email;showMessage('লগইন সফল হয়েছে।',true,'loginMsg');if(!dataLoaded){showMessage('তথ্য লোড হচ্ছে, অনুগ্রহ করে এক মুহূর্ত অপেক্ষা করুন।',true,'loginMsg');}else await renderAdminData();q('adminPassword').value=''}catch(error){console.error('Admin login failed:',error);showMessage(formatSupabaseAuthError(error),false,'loginMsg')}finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldText||'লগইন'}}}
 async function logout(){await sb.auth.signOut();location.hash='admin';location.reload()}
 function openForm(name){document.querySelectorAll('.admin-form').forEach(f=>f.classList.remove('active'));const f=q(name+'Form');if(f)f.classList.add('active')}
 async function toggleDividendVisibility(memberId,isPublic){
@@ -447,10 +518,39 @@ async function makeAllDividendsHidden(){
   renderPersonal();renderAllMembersPreview();renderAdminData();
   showMessage('সকল সদস্যের লভ্যাংশ Hidden করা হয়েছে ✓',true);
 }
+async function loadAdminUsers(){
+  const box=q('adminUsersList');if(!box||!adminUser)return;
+  box.textContent='তালিকা লোড হচ্ছে...';
+  const {data,error}=await sb.from('admin_users').select('user_id').order('user_id');
+  if(error){box.textContent='অ্যাডমিন তালিকা লোড করা যায়নি। Supabase RLS/SQL সেটআপ পরীক্ষা করুন।';return}
+  const table=document.createElement('table'),thead=document.createElement('thead');
+  thead.innerHTML='<tr><th>ক্রম</th><th>Supabase User UID</th><th>অ্যাকশন</th></tr>';table.append(thead);
+  const tbody=document.createElement('tbody');
+  (data||[]).forEach((u,i)=>{const tr=document.createElement('tr'),n=document.createElement('td'),id=document.createElement('td'),act=document.createElement('td');
+    n.textContent=String(i+1);id.textContent=u.user_id;id.style.wordBreak='break-all';
+    if(String(u.user_id)===String(adminUser.id)){act.textContent='বর্তমান অ্যাকাউন্ট'}else{const b=document.createElement('button');b.type='button';b.className='small-btn del';b.textContent='অ্যাডমিন বাদ দিন';b.addEventListener('click',()=>removeAdminUser(u.user_id));act.append(b)}
+    tr.append(n,id,act);tbody.append(tr)});
+  table.append(tbody);box.replaceChildren(table);
+}
+async function addAdminUser(e){
+  e.preventDefault();if(!adminUser)return;const uid=q('newAdminUid').value.trim();
+  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  if(!uuid.test(uid)){showMessage('সঠিক Supabase User UID দিন।',false);return}
+  if(uid===adminUser.id){showMessage('আপনি ইতিমধ্যে অ্যাডমিন।',false);return}
+  const {error}=await sb.from('admin_users').insert({user_id:uid});
+  if(error){showMessage(error.code==='23505'?'এই UID আগেই অ্যাডমিন তালিকায় আছে।':'অ্যাডমিন যোগ করা যায়নি। Supabase RLS/SQL সেটআপ ও UID পরীক্ষা করুন।',false);return}
+  q('adminUserForm').reset();showMessage('নতুন অ্যাডমিন সফলভাবে যুক্ত হয়েছে।',true);await loadAdminUsers();
+}
+async function removeAdminUser(uid){
+  if(!adminUser||uid===adminUser.id)return;if(!confirm('এই ব্যক্তির অ্যাডমিন অনুমতি বাতিল করবেন?'))return;
+  const {error}=await sb.from('admin_users').delete().eq('user_id',uid);
+  if(error){showMessage('অ্যাডমিন বাদ দেওয়া যায়নি। Supabase RLS সেটআপ পরীক্ষা করুন।',false);return}
+  showMessage('অ্যাডমিন অনুমতি বাতিল করা হয়েছে।',true);await loadAdminUsers();
+}
 function openManagement(name){document.querySelectorAll('.admin-data').forEach(x=>x.classList.remove('active'));q('managementArea').style.display='block';const target=q('manage'+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.classList.add('active');renderAdminData()}
 function setMenu(open){const menu=q('mobileMenu'),overlay=q('menuOverlay'),btn=q('menuBtn');menu.classList.toggle('open',open);overlay.classList.toggle('show',open);btn.setAttribute('aria-expanded',String(open));document.body.classList.toggle('menu-open',open)}
 function openMainMenu(){setMenu(true)}
-function route(){const id=(location.hash||'#personal').slice(1);const valid=['personal','members','due','profitExpenseDetails','fund','notices','admin'];const active=valid.includes(id)?id:'personal';document.querySelectorAll('.page-section').forEach(s=>s.classList.toggle('active',s.id===active));document.querySelectorAll('#mobileMenu a[data-view]').forEach(a=>a.classList.toggle('active',a.dataset.view===active));setMenu(false)}
+function route(){const id=(location.hash||'#personal').slice(1);const valid=['personal','members','due','profitExpenseDetails','fund','notices','admin'];const enabled=new Set((appSettings.menu||[]).filter(x=>x.enabled).map(x=>x.id));const active=valid.includes(id)&&enabled.has(id)?id:(enabled.has('personal')?'personal':'admin');document.querySelectorAll('.page-section').forEach(s=>s.classList.toggle('active',s.id===active));document.querySelectorAll('#mobileMenu a[data-view]').forEach(a=>a.classList.toggle('active',a.dataset.view===active));setMenu(false)}
 function printSection(id){
   const target=q(id);
   if(!target)return;
@@ -608,9 +708,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
   q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());
-  q('loginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);q('adminUserForm').addEventListener('submit',addAdminUser);
+  q('loginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
-  q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
+  q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);if(value==='admins')loadAdminUsers();q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
+  q('adminUserForm').addEventListener('submit',addAdminUser);
+  q('saveWebSettings').addEventListener('click',saveWebSettings);q('resetWebSettings').addEventListener('click',resetWebSettings);q('logoFileInput').addEventListener('change',e=>uploadWebsiteLogo(e.target.files?.[0]||null));
+  q('colorSettingsGrid').addEventListener('click',e=>{const b=e.target.closest('[data-open-color]');if(b)openColorPalette(b.dataset.openColor)});
   q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
-  route();load();
+  applyWebSettings(DEFAULT_WEB_SETTINGS);
+  route();
+  // Never make startup wait for Supabase/database. The interface is usable immediately.
+  hideLaunchScreen();
+  // Give the browser one paint cycle before starting large database reads.
+  setTimeout(()=>{ dataLoadPromise=load().then(()=>{if(adminUser&&dataLoaded)renderAdminData();}); },0);
+  // Auth/session check runs independently of public-data loading.
+  checkAdmin();
 });
