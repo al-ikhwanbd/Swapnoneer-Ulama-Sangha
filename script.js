@@ -284,9 +284,9 @@ function renderPersonal(){
         <article><span>${publicDividend?'মোট লভ্যাংশ':'লভ্যাংশ'}</span><strong>${publicDividend?money(dividend):'গোপন'}</strong></article>
         <article class="highlight"><span>${publicDividend?'সর্বমোট প্রাপ্য':'সর্বমোট প্রাপ্য'}</span><strong>${publicDividend?money(grandTotal):'—'}</strong></article>
       </div>`
-    : `<div class="member-summary compact-summary">
-        <div>মোট পরিশোধ<strong>${money(paidTotal)}</strong></div>
-        <div>মোট বাকি<strong>${money(dueTotal)}</strong></div>
+    : `<div class="summary-grid total-summary personal-total-summary two-metric-summary">
+        <article><span>মোট পরিশোধ</span><strong>${money(paidTotal)}</strong></article>
+        <article><span>মোট বাকি</span><strong>${money(dueTotal)}</strong></article>
       </div>`;
   q('personalResult').innerHTML=`<div class="report-title"><h3>${esc(m.name)}</h3><p>${label}</p></div>
     <div class="print-only personal-print-details"><h4>বছর ও মাসভিত্তিক বিস্তারিত হিসাব</h4><div class="table-wrap"><table><thead><tr><th>সাল</th><th>বাৎসরিক চাঁদা</th><th>মাস</th><th>মাসিক পরিশোধ</th><th>মাসিক বাকি</th></tr></thead><tbody>${detailRows}</tbody></table></div></div>
@@ -309,20 +309,21 @@ function renderAllMembers(){
   const y=q('allMembersYear').value||'all';
   if(!y){q('allMembersResult').innerHTML='<div class="empty-state">একটি বছর নির্বাচন করে হিসাব দেখুন।</div>';return;}
   if(y==='all'){
-    let h=`<div class="report-title"><h3>সকল বছরের সকল সদস্যদের হিসাব</h3><p>যে মাসে টাকা দেওয়া হয়েছে শুধু সেই টাকাই দেখানো হয়েছে</p></div><div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${years.map(v=>`<th>${esc(v)}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
+    const yearCards=`<div class="year-card-grid">${years.map(yr=>`<article class="year-summary-card"><h4>${esc(yr)} সালের হিসাব</h4><div class="year-card-metrics"><div><span>মোট পরিশোধ</span><strong>${money(totalPaid(yr))}</strong></div><div><span>মোট বাকি</span><strong>${money(totalDue(yr))}</strong></div></div></article>`).join('')}</div>`;
+    let h=`<div class="report-title"><h3>সকল বছরের সকল সদস্যদের হিসাব</h3><p>যে মাসে টাকা দেওয়া হয়েছে শুধু সেই টাকাই দেখানো হয়েছে</p></div>${yearCards}<div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${years.map(v=>`<th>${esc(v)}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
     members.forEach((m,i)=>{h+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name nowrap">${esc(m.name)}</td><td>${memberAnnualPaid(m,'all')?Number(memberAnnualPaid(m,'all')).toLocaleString('bn-BD'):''}</td>`+years.map(v=>`<td>${memberMonthlyPaid(m,v)>0?Number(memberMonthlyPaid(m,v)).toLocaleString('bn-BD'):''}</td>`).join('')+`<td>${Number(memberPaid(m,'all')).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,'all')).toLocaleString('bn-BD')}</td></tr>`});
     h+=`</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td><td>${money(totalAnnualPaid('all'))}</td>${years.map(v=>`<td>${totalMonthlyPaid(v)>0?Number(totalMonthlyPaid(v)).toLocaleString('bn-BD'):''}</td>`).join('')}<td>${money(totalPaid('all'))}</td><td>${money(totalDue('all'))}</td></tr></tfoot></table></div>${downloadButton('allMembers')}`;
     q('allMembersResult').innerHTML=h;return;
   }
-  let h=`<div class="report-title"><h3>${esc(y)} সালের সকল সদস্যদের হিসাব</h3><p>প্রতি মাসে শুধু পরিশোধের পরিমাণ দেখানো হয়েছে</p></div><div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
+  let h=`<div class="report-title"><h3>${esc(y)} সালের সকল সদস্যদের হিসাব</h3><p>প্রতি মাসে শুধু পরিশোধের পরিমাণ দেখানো হয়েছে</p></div><div class="summary-grid total-summary two-metric-summary"><article><span>মোট পরিশোধ</span><strong>${money(totalPaid(y))}</strong></article><article><span>মোট বাকি</span><strong>${money(totalDue(y))}</strong></article></div><div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
   members.forEach((m,i)=>{h+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name nowrap">${esc(m.name)}</td><td>${money(memberAnnualPaid(m,y))}</td>`+months.map((_,mi)=>`<td>${paidCell(m,y,mi+1)}</td>`).join('')+`<td>${Number(memberPaid(m,y)).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,y)).toLocaleString('bn-BD')}</td></tr>`});
   h+=`</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td><td>${money(totalAnnualPaid(y))}</td>${months.map((_,mi)=>{const x=payments.filter(p=>isCountablePayment(p)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===mi+1).reduce((s,p)=>s+Number(p.paid_amount||0),0);return `<td>${x>0?Number(x).toLocaleString('bn-BD'):''}</td>`}).join('')}<td>${money(totalPaid(y))}</td><td>${money(totalDue(y))}</td></tr></tfoot></table></div>
   <div class="member-summary"><div>মোট পরিশোধ<strong>${money(totalPaid(y))}</strong></div><div>মোট বাকি<strong>${money(totalDue(y))}</strong></div></div>${downloadButton('allMembers')}`;
   q('allMembersResult').innerHTML=h;
 }
 function renderAllMembersPreview(){
-  const rows=years.map(y=>`<tr><td>${esc(y)}</td><td>${money(totalPaid(y))}</td><td>${money(totalDue(y))}</td></tr>`).join('');
-  q('allMembersResult').innerHTML=`<div class="report-title"><h3>সকল সদস্যদের হিসাব</h3><p>সাল নির্বাচন করে বিস্তারিত হিসাব দেখুন</p></div><div class="table-wrap"><table><thead><tr><th>সাল</th><th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const cards=years.slice().reverse().map(y=>`<article class="year-summary-card"><h4>${esc(y)} সালের হিসাব</h4><div class="year-card-metrics"><div><span>মোট পরিশোধ</span><strong>${money(totalPaid(y))}</strong></div><div><span>মোট বাকি</span><strong>${money(totalDue(y))}</strong></div></div></article>`).join('');
+  q('allMembersResult').innerHTML=`<div class="report-title"><h3>সকল সদস্যদের সকল বছরের হিসাব</h3><p>প্রতিটি বছরের মোট পরিশোধ ও বাকি নিচে কার্ড আকারে দেখানো হয়েছে</p></div><div class="year-card-grid">${cards||'<div class="empty-state">এখনো কোনো বছরের হিসাব নেই।</div>'}</div>`;
 }
 
 function renderTotal(){

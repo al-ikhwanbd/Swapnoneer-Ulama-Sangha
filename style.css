@@ -289,3 +289,15 @@ footer{background:var(--site-footer,#075238);color:#fff;text-align:center;paddin
 .site-access-form .message{min-height:20px;text-align:center;font-size:14px}
 .menu-logout{display:block;width:100%;margin:12px 0 0;padding:15px 14px;border:0;border-radius:12px;background:#fff0f0;color:#a32121;text-align:left;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
 .menu-logout:hover{background:#ffe1e1}
+
+
+/* Consistent mobile-friendly financial summary cards */
+.two-metric-summary{grid-template-columns:repeat(2,minmax(0,1fr));}
+.year-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:8px 0 20px;}
+.year-summary-card{min-width:0;background:#fff;border:1px solid #dfe8e3;border-radius:16px;padding:15px;box-shadow:0 3px 12px rgba(22,53,40,.045);}
+.year-summary-card h4{margin:0 0 11px;text-align:center;color:var(--green-dark);font-size:16px;}
+.year-card-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.year-card-metrics>div{min-width:0;background:#f6faf8;border:1px solid #e4eee8;border-radius:11px;padding:10px 6px;text-align:center;}
+.year-card-metrics span{display:block;color:var(--muted);font-size:12px;}
+.year-card-metrics strong{display:block;margin-top:4px;color:var(--green-dark);font-size:15px;overflow-wrap:anywhere;}
+@media(max-width:420px){.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.two-metric-summary{grid-template-columns:repeat(2,minmax(0,1fr));}.year-card-grid{grid-template-columns:1fr 1fr;gap:8px}.year-summary-card{padding:10px 7px}.year-summary-card h4{font-size:14px}.year-card-metrics{grid-template-columns:1fr}.year-card-metrics>div{padding:7px 4px}.year-card-metrics span{font-size:11px}.year-card-metrics strong{font-size:14px}.summary-grid article{padding:12px 7px}.summary-grid article strong{font-size:17px}}
