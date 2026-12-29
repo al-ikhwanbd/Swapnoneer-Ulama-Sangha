@@ -96,6 +96,9 @@ function monthlyRequired(){
   return rows.length ? Number(rows[0].required_amount||MONTHLY_REQUIRED) : MONTHLY_REQUIRED;
 }
 function yearlyRequired(){return monthlyRequired()*MONTHS_PER_YEAR;}
+// প্রতি সদস্যের বাৎসরিক চাঁদার নির্ধারিত পাওনা: বছরে ৳৩,০০০।
+const ANNUAL_REQUIRED=3000;
+function annualRequired(year){return selectedYears(year).length*ANNUAL_REQUIRED;}
 
 function getYears(){
   const found=new Set();
@@ -180,15 +183,15 @@ function memberPaid(m,year){
   return memberMonthlyPaid(m,year)+memberAnnualPaid(m,year);
 }
 function memberRequired(m,year){return selectedYears(year).length*yearlyRequired()}
-// বাৎসরিক চাঁদা মাসিক বকেয়া কমায় না; বকেয়া শুধু মাসিক পাওনা থেকে হিসাব হয়।
-function memberDue(m,year){return Math.max(memberRequired(m,year)-memberMonthlyPaid(m,year),0)}
+// মোট বকেয়া = (মাসিক পাওনা + বাৎসরিক চাঁদার পাওনা) - (মাসিক জমা + বাৎসরিক জমা)।
+function memberDue(m,year){return Math.max(memberRequired(m,year)+annualRequired(year)-memberMonthlyPaid(m,year)-memberAnnualPaid(m,year),0)}
 function totalMonthlyPaid(year){const target=year==='all'||!year?null:normalizeYear(year);return payments.filter(p=>isCountablePayment(p)&&(target===null||normalizeYear(p.year)===target)).reduce((sum,p)=>sum+Number(p.paid_amount||0),0)}
 function totalPaid(year){
   // সংস্থার সর্বমোট জমা = সকল সদস্যের মাসিক জমা + বাৎসরিক চাঁদা।
   return totalMonthlyPaid(year)+totalAnnualPaid(year);
 }
 function totalRequired(year){return members.length*selectedYears(year).length*yearlyRequired()}
-function totalDue(year){return Math.max(totalRequired(year)-totalMonthlyPaid(year),0)}
+function totalDue(year){return Math.max(totalRequired(year)+members.length*annualRequired(year)-totalMonthlyPaid(year)-totalAnnualPaid(year),0)}
 function totalExpense(year){return expenses.filter(e=>!year||year==='all'||Number(normalizeYear(e.year))===Number(normalizeYear(year))).reduce((s,e)=>s+Number(e.amount||0),0)}
 function totalProfit(year){return profits.filter(p=>!year||year==='all'||Number(normalizeYear(p.year))===Number(normalizeYear(year))).reduce((s,p)=>s+Number(p.total_profit||0),0)}
 function totalAssets(year){return assets.filter(a=>!year||year==='all'||Number(normalizeYear(a.year))===Number(normalizeYear(year))).reduce((s,a)=>s+Number(a.amount||0),0)}
@@ -281,14 +284,12 @@ function renderPersonal(){
         <article><span>${publicDividend?'মোট লভ্যাংশ':'লভ্যাংশ'}</span><strong>${publicDividend?money(dividend):'গোপন'}</strong></article>
         <article class="highlight"><span>${publicDividend?'সর্বমোট প্রাপ্য':'সর্বমোট প্রাপ্য'}</span><strong>${publicDividend?money(grandTotal):'—'}</strong></article>
       </div>`
-    : `<div class="summary-grid total-summary personal-total-summary">
-        <article><span>মোট পরিশোধ</span><strong>${money(paidTotal)}</strong></article>
-        <article><span>মোট বাকি</span><strong>${money(dueTotal)}</strong></article>
-        <article><span>${publicDividend?'মোট লভ্যাংশ':'লভ্যাংশ'}</span><strong>${publicDividend?money(dividend):'গোপন'}</strong></article>
-        <article class="highlight"><span>সর্বমোট প্রাপ্য</span><strong>${publicDividend?money(grandTotal):'—'}</strong></article>
+    : `<div class="member-summary compact-summary">
+        <div>মোট পরিশোধ<strong>${money(paidTotal)}</strong></div>
+        <div>মোট বাকি<strong>${money(dueTotal)}</strong></div>
       </div>`;
   q('personalResult').innerHTML=`<div class="report-title"><h3>${esc(m.name)}</h3><p>${label}</p></div>
-    <div class="personal-print-details"><h4>বছর ও মাসভিত্তিক বিস্তারিত হিসাব</h4><div class="table-wrap"><table><thead><tr><th>সাল</th><th>বাৎসরিক চাঁদা</th><th>মাস</th><th>মাসিক পরিশোধ</th><th>মাসিক বাকি</th></tr></thead><tbody>${detailRows}</tbody></table></div></div>
+    <div class="print-only personal-print-details"><h4>বছর ও মাসভিত্তিক বিস্তারিত হিসাব</h4><div class="table-wrap"><table><thead><tr><th>সাল</th><th>বাৎসরিক চাঁদা</th><th>মাস</th><th>মাসিক পরিশোধ</th><th>মাসিক বাকি</th></tr></thead><tbody>${detailRows}</tbody></table></div></div>
     ${summary}
     ${downloadButton('personal')}`;
   q('personalResult').scrollIntoView({behavior:'smooth',block:'start'});
@@ -308,9 +309,9 @@ function renderAllMembers(){
   const y=q('allMembersYear').value||'all';
   if(!y){q('allMembersResult').innerHTML='<div class="empty-state">একটি বছর নির্বাচন করে হিসাব দেখুন।</div>';return;}
   if(y==='all'){
-    let h=`<div class="report-title"><h3>সকল বছরের সকল সদস্যদের হিসাব</h3><p>প্রতিটি বছরের বাৎসরিক চাঁদা ও মাসিক জমা আলাদাভাবে দেখানো হয়েছে</p></div><div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th>${years.map(v=>`<th>${esc(v)} সালের বাৎসরিক চাঁদা</th><th>${esc(v)} সালের মাসিক জমা</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
-    members.forEach((m,i)=>{h+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name nowrap">${esc(m.name)}</td>`+years.map(v=>`<td>${memberAnnualPaid(m,v)>0?Number(memberAnnualPaid(m,v)).toLocaleString('bn-BD'):''}</td><td>${memberMonthlyPaid(m,v)>0?Number(memberMonthlyPaid(m,v)).toLocaleString('bn-BD'):''}</td>`).join('')+`<td>${Number(memberPaid(m,'all')).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,'all')).toLocaleString('bn-BD')}</td></tr>`});
-    h+=`</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${years.map(v=>`<td>${money(totalAnnualPaid(v))}</td><td>${totalMonthlyPaid(v)>0?Number(totalMonthlyPaid(v)).toLocaleString('bn-BD'):''}</td>`).join('')}<td>${money(totalPaid('all'))}</td><td>${money(totalDue('all'))}</td></tr></tfoot></table></div>${downloadButton('allMembers')}`;
+    let h=`<div class="report-title"><h3>সকল বছরের সকল সদস্যদের হিসাব</h3><p>যে মাসে টাকা দেওয়া হয়েছে শুধু সেই টাকাই দেখানো হয়েছে</p></div><div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${years.map(v=>`<th>${esc(v)}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
+    members.forEach((m,i)=>{h+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name nowrap">${esc(m.name)}</td><td>${memberAnnualPaid(m,'all')?Number(memberAnnualPaid(m,'all')).toLocaleString('bn-BD'):''}</td>`+years.map(v=>`<td>${memberMonthlyPaid(m,v)>0?Number(memberMonthlyPaid(m,v)).toLocaleString('bn-BD'):''}</td>`).join('')+`<td>${Number(memberPaid(m,'all')).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,'all')).toLocaleString('bn-BD')}</td></tr>`});
+    h+=`</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td><td>${money(totalAnnualPaid('all'))}</td>${years.map(v=>`<td>${totalMonthlyPaid(v)>0?Number(totalMonthlyPaid(v)).toLocaleString('bn-BD'):''}</td>`).join('')}<td>${money(totalPaid('all'))}</td><td>${money(totalDue('all'))}</td></tr></tfoot></table></div>${downloadButton('allMembers')}`;
     q('allMembersResult').innerHTML=h;return;
   }
   let h=`<div class="report-title"><h3>${esc(y)} সালের সকল সদস্যদের হিসাব</h3><p>প্রতি মাসে শুধু পরিশোধের পরিমাণ দেখানো হয়েছে</p></div><div class="table-wrap"><table class="member-report-table"><thead><tr><th>ক্রমিক</th><th class="name nowrap">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>`;
@@ -681,22 +682,22 @@ function downloadAllMembersReport(){
   if(!y){showMessage('আগে একটি সাল নির্বাচন করে হিসাব দেখুন।',false);return;}
   if(y==='all'){
     let rows='';
-    members.forEach((m,i)=>{rows+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td>`+years.map(v=>`<td>${Number(memberAnnualPaid(m,v)).toLocaleString('bn-BD')}</td><td>${memberMonthlyPaid(m,v)>0?Number(memberMonthlyPaid(m,v)).toLocaleString('bn-BD'):''}</td>`).join('')+`<td>${Number(memberPaid(m,'all')).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,'all')).toLocaleString('bn-BD')}</td></tr>`});
-    const totalCells=years.map(v=>`<td>${money(totalAnnualPaid(v))}</td><td>${totalMonthlyPaid(v)>0?Number(totalMonthlyPaid(v)).toLocaleString('bn-BD'):''}</td>`).join('');
-    const equalColWidth=(75/(years.length*2+2)).toFixed(4);
-    const equalCols=years.length*2+2;
-    const body=`<div class="table-wrap"><table class="all-years-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:equalCols},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th>${years.map(v=>`<th>${esc(v)} সালের বাৎসরিক চাঁদা</th><th>${esc(v)} সালের মাসিক জমা</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${totalCells}<td>${Number(totalPaid('all')).toLocaleString('bn-BD')}</td><td>${Number(totalDue('all')).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
+    members.forEach((m,i)=>{rows+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td><td>${Number(memberAnnualPaid(m,'all')).toLocaleString('bn-BD')}</td>`+years.map(v=>`<td>${memberMonthlyPaid(m,v)>0?Number(memberMonthlyPaid(m,v)).toLocaleString('bn-BD'):''}</td>`).join('')+`<td>${Number(memberPaid(m,'all')).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,'all')).toLocaleString('bn-BD')}</td></tr>`});
+    const totalCells=years.map(v=>`<td>${totalMonthlyPaid(v)>0?Number(totalMonthlyPaid(v)).toLocaleString('bn-BD'):''}</td>`).join('');
+    const equalColWidth=(75/(years.length+3)).toFixed(4);
+    const equalCols=years.length+3;
+    const body=`<div class="table-wrap"><table class="all-years-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:equalCols},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${years.map(v=>`<th>${esc(v)}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td><td>${money(totalAnnualPaid('all'))}</td>${totalCells}<td>${Number(totalPaid('all')).toLocaleString('bn-BD')}</td><td>${Number(totalDue('all')).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
     downloadHtmlFile('all-members-all-years.html',reportShell('সকল বছরের সকল সদস্যদের হিসাব','সকল বছরের বিস্তারিত হিসাব',body,true));return;
   }
   let rows='';
   members.forEach((m,i)=>{rows+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td><td>${money(memberAnnualPaid(m,y))}</td>`+months.map((_,mi)=>`<td>${paidCell(m,y,mi+1)}</td>`).join('')+`<td>${Number(memberPaid(m,y)).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,y)).toLocaleString('bn-BD')}</td></tr>`});
   const monthTotals=months.map((_,mi)=>{const x=payments.filter(p=>isCountablePayment(p)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===mi+1).reduce((s,p)=>s+Number(p.paid_amount||0),0);return `<td>${x>0?Number(x).toLocaleString('bn-BD'):''}</td>`}).join('');
   const equalColWidth=(75/15).toFixed(4);
-  const body=`<div class="table-wrap"><table class="monthly-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:15},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td><td>${money(totalAnnualPaid(y))}</td>${monthTotals}<td>${Number(totalPaid(y)).toLocaleString('bn-BD')}</td><td>${Number(totalDue(y)).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
+  const body=`<div class="table-wrap"><table class="monthly-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:15},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${monthTotals}<td>${Number(totalPaid(y)).toLocaleString('bn-BD')}</td><td>${Number(totalDue(y)).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
   downloadHtmlFile(`all-members-${y}.html`,reportShell(`${y} সালের সকল সদস্যদের হিসাব`,'প্রতি মাসে শুধু পরিশোধের পরিমাণ দেখানো হয়েছে',body,true));
 }
 function csvDownload(name,rows){const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function downloadAllMembersCSV(){const y=q('allMembersYear').value||'all';const headers=['ক্রমিক','সদস্যের নাম',...(y==='all'?years.flatMap(v=>[`${v} সালের বাৎসরিক চাঁদা`,`${v} সালের মাসিক জমা`]):['বাৎসরিক চাঁদা',...months]),'মোট পরিশোধ','মোট বাকি'];const rows=[headers];members.forEach((m,i)=>rows.push([m.serial_no||i+1,m.name,...(y==='all'?years.flatMap(v=>[memberAnnualPaid(m,v),memberMonthlyPaid(m,v)]):[memberAnnualPaid(m,y),...months.map((_,mi)=>payments.filter(p=>isCountablePayment(p)&&String(p.member_id)===String(m.id)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===mi+1).reduce((s,p)=>s+Number(p.paid_amount||0),0))]),memberPaid(m,y),memberDue(m,y)]));csvDownload(`members-${y}.csv`,rows)}
+function downloadAllMembersCSV(){const y=q('allMembersYear').value||'all';const rows=[['ক্রমিক','সদস্যের নাম','বাৎসরিক চাঁদা',...(y==='all'?years:months),'মোট পরিশোধ','মোট বাকি']];members.forEach((m,i)=>rows.push([m.serial_no||i+1,m.name,memberAnnualPaid(m,y),...(y==='all'?years.map(v=>memberMonthlyPaid(m,v)):months.map((_,mi)=>payments.filter(p=>isCountablePayment(p)&&String(p.member_id)===String(m.id)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===mi+1).reduce((s,p)=>s+Number(p.paid_amount||0),0))),memberPaid(m,y),memberDue(m,y)]));csvDownload(`members-${y}.csv`,rows)}
 function downloadAssetsCSV(){csvDownload('fund-assets.csv',[['বছর','খাত','বিস্তারিত','পরিমাণ','তারিখ'],...assets.map(a=>[a.year,a.category,a.description,a.amount,a.date])])}
 
 document.addEventListener('DOMContentLoaded',()=>{

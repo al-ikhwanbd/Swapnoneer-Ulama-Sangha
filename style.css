@@ -91,8 +91,6 @@ td.name,th.name{text-align:left;white-space:normal}
 .dividend-summary-table{margin-top:0}
 .dividend-admin-tools{display:flex;justify-content:flex-start;margin:0 0 12px}
 .personal-total-summary{margin-top:4px}
-/* Keep the detailed personal ledger in the downloaded/printed report, not on the first on-screen account page. */
-.personal-print-details{display:none}
 .summary-grid article{background:#fff;border:1px solid #e0e8e4;border-radius:14px;padding:15px;text-align:center}
 .summary-grid article span{display:block;color:var(--muted);font-size:13px}
 .summary-grid article strong{display:block;font-size:22px;color:var(--green-dark);margin-top:5px}
@@ -222,7 +220,7 @@ footer{background:var(--site-footer,#075238);color:#fff;text-align:center;paddin
   body.printing-report .report-title h3{margin:0 0 5px!important;font-size:21px!important;line-height:1.35!important;color:#1d2925!important}
   body.printing-report .report-title p{margin:0!important;font-size:12px!important;line-height:1.4!important;color:#687872!important}
   body.printing-report .print-only{display:block!important}
-  body.printing-report .personal-print-details{display:block!important;margin-top:14px!important}
+  body.printing-report .personal-print-details{margin-top:14px!important}
   body.printing-report .personal-print-details h4{margin:0 0 8px!important;font-size:15px!important;text-align:left!important}
   body.printing-report .personal-print-details table{font-size:10px!important}
   body.printing-report .personal-print-details th,body.printing-report .personal-print-details td{padding:5px!important}
