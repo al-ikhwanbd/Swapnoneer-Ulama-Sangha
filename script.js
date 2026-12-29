@@ -281,9 +281,11 @@ function renderPersonal(){
         <article><span>${publicDividend?'মোট লভ্যাংশ':'লভ্যাংশ'}</span><strong>${publicDividend?money(dividend):'গোপন'}</strong></article>
         <article class="highlight"><span>${publicDividend?'সর্বমোট প্রাপ্য':'সর্বমোট প্রাপ্য'}</span><strong>${publicDividend?money(grandTotal):'—'}</strong></article>
       </div>`
-    : `<div class="member-summary compact-summary">
-        <div>মোট পরিশোধ<strong>${money(paidTotal)}</strong></div>
-        <div>মোট বাকি<strong>${money(dueTotal)}</strong></div>
+    : `<div class="summary-grid total-summary personal-total-summary">
+        <article><span>মোট পরিশোধ</span><strong>${money(paidTotal)}</strong></article>
+        <article><span>মোট বাকি</span><strong>${money(dueTotal)}</strong></article>
+        <article><span>${publicDividend?'মোট লভ্যাংশ':'লভ্যাংশ'}</span><strong>${publicDividend?money(dividend):'গোপন'}</strong></article>
+        <article class="highlight"><span>সর্বমোট প্রাপ্য</span><strong>${publicDividend?money(grandTotal):'—'}</strong></article>
       </div>`;
   q('personalResult').innerHTML=`<div class="report-title"><h3>${esc(m.name)}</h3><p>${label}</p></div>
     <div class="personal-print-details"><h4>বছর ও মাসভিত্তিক বিস্তারিত হিসাব</h4><div class="table-wrap"><table><thead><tr><th>সাল</th><th>বাৎসরিক চাঁদা</th><th>মাস</th><th>মাসিক পরিশোধ</th><th>মাসিক বাকি</th></tr></thead><tbody>${detailRows}</tbody></table></div></div>
