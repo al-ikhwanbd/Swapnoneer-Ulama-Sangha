@@ -10,7 +10,7 @@ const months=['জানুয়ারি','ফেব্রুয়ারি',
 const money=n=>`৳ ${Number(n||0).toLocaleString('bn-BD')}`;
 const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const q=id=>document.getElementById(id);
-let members=[],payments=[],profits=[],expenses=[],assets=[],notices=[],dividendVisibility=[],adminUser=null,years=[];
+let members=[],payments=[],annualContributions=[],profits=[],expenses=[],assets=[],notices=[],dividendVisibility=[],adminUser=null,years=[];
 const DEFAULT_LAUNCH_BACKGROUND='#ffffff';
 let appSettings={launch_background_color:DEFAULT_LAUNCH_BACKGROUND};
 const DEFAULT_WEB_SETTINGS={
@@ -20,10 +20,10 @@ const DEFAULT_WEB_SETTINGS={
     {id:'personal',icon:'👤',label:'সদস্যদের ব্যক্তিগত হিসাব',enabled:true},{id:'members',icon:'👥',label:'সকল সদস্যদের হিসাব',enabled:true},{id:'due',icon:'📊',label:'সংস্থার মোট হিসাব',enabled:true},{id:'profitExpenseDetails',icon:'📋',label:'লভ্যাংশ ও খরচের বিবরণ',enabled:true},{id:'fund',icon:'💰',label:'অবশিষ্ট তহবিলের খাত',enabled:true},{id:'notices',icon:'📢',label:'নোটিশ',enabled:true},{id:'admin',icon:'🔐',label:'এডমিন প্যানেল',enabled:true}
   ],
   add_options:[
-    {id:'member',label:'নতুন সদস্য',enabled:true},{id:'payment',label:'মাসিক জমা',enabled:true},{id:'profit',label:'লভ্যাংশ',enabled:true},{id:'expense',label:'বিবিধ খরচ',enabled:true},{id:'asset',label:'অবশিষ্ট তহবিলের খাত',enabled:true},{id:'notice',label:'নোটিশ',enabled:true}
+    {id:'member',label:'নতুন সদস্য',enabled:true},{id:'payment',label:'মাসিক জমা',enabled:true},{id:'annual',label:'বাৎসরিক চাঁদা',enabled:true},{id:'profit',label:'লভ্যাংশ',enabled:true},{id:'expense',label:'বিবিধ খরচ',enabled:true},{id:'asset',label:'অবশিষ্ট তহবিলের খাত',enabled:true},{id:'notice',label:'নোটিশ',enabled:true}
   ],
   manage_options:[
-    {id:'members',label:'সদস্য ব্যবস্থাপনা',enabled:true},{id:'payments',label:'জমা ব্যবস্থাপনা',enabled:true},{id:'profits',label:'লভ্যাংশ ব্যবস্থাপনা',enabled:true},{id:'expenses',label:'খরচ ব্যবস্থাপনা',enabled:true},{id:'assets',label:'অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা',enabled:true},{id:'notices',label:'নোটিশ ব্যবস্থাপনা',enabled:true},{id:'dividends',label:'সদস্য লভ্যাংশ প্রকাশ/গোপন',enabled:true},{id:'settings',label:'⚙️ সফটওয়্যার সেটিংস',enabled:true}
+    {id:'members',label:'সদস্য ব্যবস্থাপনা',enabled:true},{id:'payments',label:'জমা ব্যবস্থাপনা',enabled:true},{id:'annuals',label:'বাৎসরিক চাঁদা ব্যবস্থাপনা',enabled:true},{id:'profits',label:'লভ্যাংশ ব্যবস্থাপনা',enabled:true},{id:'expenses',label:'খরচ ব্যবস্থাপনা',enabled:true},{id:'assets',label:'অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা',enabled:true},{id:'notices',label:'নোটিশ ব্যবস্থাপনা',enabled:true},{id:'dividends',label:'সদস্য লভ্যাংশ প্রকাশ/গোপন',enabled:true},{id:'settings',label:'⚙️ সফটওয়্যার সেটিংস',enabled:true}
   ],
   footer_text:'সকল অধিকার সংরক্ষিত'
 };
@@ -110,6 +110,7 @@ function getYears(){
   payments.forEach(p=>{
     if(Number(p.paid_amount||0)>0) addYear(p.year);
   });
+  annualContributions.forEach(a=>{if(Number(a.amount||0)>0)addYear(a.year)});
   return [...found].sort((a,b)=>Number(a)-Number(b));
 }
 function fillYearSelect(el,includeAll=false){
@@ -123,6 +124,7 @@ function fillYearSelectors(){
   fillYearSelect(q('personalYear'),true);
   fillYearSelect(q('allMembersYear'),true);
   fillYearSelect(q('paymentManageYear'),true);
+  fillYearSelect(q('annualManageYear'),true);
   // মাসিক জমার বছর এখানে নির্বাচন নয়—প্রতিবার নতুন/পুরোনো জমার সময় বছর লিখতে হবে।
   fillYearSelect(q('profitYear'),false);
   fillYearSelect(q('expenseYear'),false);
@@ -142,6 +144,8 @@ function fillMemberSelectors(){
   const opts=orderedMembers.map((m,i)=>`<option value="${esc(m.id)}">${Number(m.serial_no||i+1).toLocaleString('bn-BD')}. ${esc(m.name)}</option>`).join('');
   q('personalMember').innerHTML='<option value="">-- সদস্য নির্বাচন করুন --</option>'+opts;
   q('payMember').innerHTML='<option value="">-- সদস্য নির্বাচন করুন --</option>'+opts;
+  if(q('annualMember')) q('annualMember').innerHTML='<option value="">-- সদস্য নির্বাচন করুন --</option>'+opts;
+  if(q('annualManageMember')){const prevAnnual=q('annualManageMember').value;q('annualManageMember').innerHTML='<option value="">-- সদস্য নির্বাচন করুন --</option>'+opts;if(orderedMembers.some(m=>String(m.id)===String(prevAnnual)))q('annualManageMember').value=prevAnnual;}
   const manageMember=q('paymentManageMember');
   if(manageMember){const prev=manageMember.value; manageMember.innerHTML='<option value="">-- সদস্য নির্বাচন করুন --</option>'+opts; if(orderedMembers.some(m=>String(m.id)===String(prev))) manageMember.value=prev;}
 }
@@ -214,9 +218,10 @@ async function load(){
   };
 
   try{
-    const [m,p,pr,e,a,n,dv]=await Promise.all([
+    const [m,p,ac,pr,e,a,n,dv]=await Promise.all([
       sb.from('members').select('*').eq('status','active').order('serial_no',{ascending:true,nullsFirst:false}).order('created_at'),
       fetchAllPayments(),
+      sb.from('annual_contributions').select('*').order('year').order('created_at'),
       sb.from('profits').select('*').order('year'),
       sb.from('expenses').select('*').order('date',{ascending:false}),
       sb.from('assets').select('*').eq('status','active').order('date',{ascending:false}),
@@ -224,12 +229,13 @@ async function load(){
       sb.from('member_dividend_visibility').select('member_id,is_public')
     ]);
     const errors=[m,p,pr,e,a,n].filter(x=>x.error && x.error.code!=='42P01');
+    if(ac.error && ac.error.code!=='42P01') errors.push(ac);
     if(errors.length){
       console.error(...errors.map(x=>x.error));
       q('totalResult').innerHTML='<div class="empty-state">ডাটা লোড করতে সমস্যা হয়েছে। Supabase/RLS সেটিংস পরীক্ষা করুন।</div>';
       return;
     }
-    members=m.data||[];payments=p.data||[];profits=pr.data||[];expenses=e.data||[];assets=a.data||[];notices=n.data||[];dividendVisibility=dv?.data||[];
+    members=m.data||[];payments=p.data||[];annualContributions=ac.data||[];profits=pr.data||[];expenses=e.data||[];assets=a.data||[];notices=n.data||[];dividendVisibility=dv?.data||[];
     fillYearSelectors();fillMemberSelectors();
     renderTotal();renderPersonalTotal();renderProfitExpenseDetails();renderFund();renderNotices();renderAllMembersPreview();
     dataLoaded=true;
@@ -265,7 +271,7 @@ function renderPersonal(){
   })).join('');
   const publicDividend=isDividendPublic(m.id);
   const allYear=String(y)==='all';
-  const paidTotal=memberPaid(m,y), dueTotal=memberDue(m,y);
+  const paidTotal=memberPaid(m,y), dueTotal=memberDue(m,y), annualPaid=memberAnnualPaid(m,y);
   const dividend=publicDividend?memberDividend(m):0;
   const grandTotal=publicDividend?paidTotal+dividend:0;
   const summary=allYear
@@ -282,10 +288,14 @@ function renderPersonal(){
   q('personalResult').innerHTML=`<div class="report-title"><h3>${esc(m.name)}</h3><p>${label}</p></div>
     <div class="print-only personal-print-details"><h4>মাসভিত্তিক বিস্তারিত হিসাব</h4><div class="table-wrap"><table><thead><tr><th>সাল</th><th>মাস</th><th>পরিশোধ</th><th>বাকি</th></tr></thead><tbody>${detailRows}</tbody></table></div></div>
     ${summary}
+    <h4>বাৎসরিক চাঁদার হিসাব</h4><div class="table-wrap"><table><thead><tr><th>সাল</th><th>বাৎসরিক চাঁদা</th></tr></thead><tbody>${annualRowsForMember(m,y).map(a=>`<tr><td>${esc(a.year)}</td><td>${money(a.amount)}</td></tr>`).join('')||'<tr><td colspan="2">কোনো বাৎসরিক চাঁদা নেই</td></tr>'}</tbody><tfoot><tr class="total-row"><td>মোট</td><td>${money(annualPaid)}</td></tr></tfoot></table></div>
     ${downloadButton('personal')}`;
   q('personalResult').scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+function memberAnnualPaid(m,year){const target=year==='all'||!year?null:normalizeYear(year);return annualContributions.filter(a=>String(a.member_id)===String(m.id)&&(target===null||normalizeYear(a.year)===target)).reduce((sum,a)=>sum+Number(a.amount||0),0)}
+function annualRowsForMember(m,year){const target=year==='all'||!year?null:normalizeYear(year);return annualContributions.filter(a=>String(a.member_id)===String(m.id)&&(target===null||normalizeYear(a.year)===target)).slice().sort((a,b)=>Number(a.year)-Number(b.year))}
+function totalAnnualPaid(year){const target=year==='all'||!year?null:normalizeYear(year);return annualContributions.filter(a=>target===null||normalizeYear(a.year)===target).reduce((sum,a)=>sum+Number(a.amount||0),0)}
 function memberMonthPaid(m,y,month){
   return payments.filter(p=>isCountablePayment(p)&&String(p.member_id)===String(m.id)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===month).reduce((s,p)=>s+Number(p.paid_amount||0),0);
 }
@@ -427,6 +437,16 @@ async function savePayment(){
   }
   showMessage(`${monthCount} মাসের জমা একসাথে সংরক্ষণ হয়েছে ✓`,true);resetForm('paymentForm');await load();
 }
+async function saveAnnual(){
+  const f=q('annualForm'),d=Object.fromEntries(new FormData(f).entries()),year=normalizeYear(d.year),amount=Number(d.amount);
+  if(!/^\d{4}$/.test(year)){showMessage('সঠিক ৪ সংখ্যার সাল লিখুন।',false);return}
+  if(!d.member_id||!Number.isFinite(amount)||amount<0){showMessage('সদস্য ও সঠিক চাঁদার পরিমাণ দিন।',false);return}
+  const row={member_id:d.member_id,year:Number(year),amount};
+  const res=d.id?await sb.from('annual_contributions').update(row).eq('id',d.id):await sb.from('annual_contributions').insert(row);
+  if(res.error){showMessage(res.error.message,false);return}
+  showMessage('বাৎসরিক চাঁদা সংরক্ষণ হয়েছে ✓',true);resetForm('annualForm');await load();
+}
+function editAnnual(id){const a=annualContributions.find(x=>String(x.id)===String(id));if(!a)return;const f=q('annualForm');f.elements.id.value=a.id;f.elements.member_id.value=a.member_id;f.elements.year.value=a.year;f.elements.amount.value=a.amount;openForm('annual');f.scrollIntoView({behavior:'smooth',block:'start'});}
 async function saveProfit(){
   const d=Object.fromEntries(new FormData(q('profitForm')).entries());
   const typedYear=normalizeYear(d.year);
@@ -474,6 +494,9 @@ function renderAdminData(){
     return memberSort(ma,mb)||Number(a.year)-Number(b.year)||Number(a.month)-Number(b.month);
   });
   q('adminPayments').innerHTML=`<table><thead><tr><th>ক্রম</th><th class="name">সদস্য</th><th>সাল</th><th>মাস</th><th>জমা</th><th>অ্যাকশন</th></tr></thead><tbody>`+paymentRows.map((p,i)=>{const m=members.find(x=>String(x.id)===String(p.member_id))||{};return `<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name||'')}</td><td>${esc(p.year)}</td><td>${months[Number(p.month)-1]||''}</td><td>${money(p.paid_amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editPayment('${esc(p.id)}')">Edit</button><button class="small-btn del" onclick="del('payments','${esc(p.id)}')">Delete</button></td></tr>`}).join('')+`</tbody></table>`;
+  const annualYear=q('annualManageYear')?.value||'all',annualMember=q('annualManageMember')?.value||'';
+  const annualRows=annualContributions.filter(a=>(annualYear==='all'||String(a.year)===String(annualYear))&&(!annualMember||String(a.member_id)===String(annualMember))).slice().sort((a,b)=>Number(a.year)-Number(b.year));
+  q('adminAnnuals').innerHTML=`<table><thead><tr><th>সদস্য</th><th>সাল</th><th>চাঁদা</th><th>অ্যাকশন</th></tr></thead><tbody>${annualRows.map(a=>{const m=members.find(x=>String(x.id)===String(a.member_id))||{};return `<tr><td class="name">${esc(m.name||'')}</td><td>${esc(a.year)}</td><td>${money(a.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editAnnual('${esc(a.id)}')">Edit</button></td></tr>`}).join('')}</tbody></table>`;
   q('adminProfits').innerHTML=`<table><thead><tr><th>বছর</th><th class="name">বিবরণ</th><th>মোট লভ্যাংশ</th><th>অ্যাকশন</th></tr></thead><tbody>`+profits.map(x=>`<tr><td>${esc(x.year)}</td><td class="name">${esc(x.description||'')}</td><td>${money(x.total_profit)}</td><td class="row-actions"><button class="small-btn edit" onclick="editProfit('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('profits','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
   q('adminExpenses').innerHTML=`<table><thead><tr><th>বছর</th><th class="name">বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody>`+expenses.map(x=>`<tr><td>${esc(x.year)}</td><td class="name">${esc(x.description)}</td><td>${money(x.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editExpense('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('expenses','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
   q('adminAssets').innerHTML=`<table><thead><tr><th>বছর</th><th>খাত</th><th class="name">বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody>`+assets.map(x=>`<tr><td>${esc(x.year)}</td><td>${esc(x.category)}</td><td class="name">${esc(x.description)}</td><td>${money(x.amount)}</td><td class="row-actions"><button class="small-btn edit" onclick="editAsset('${esc(x.id)}')">Edit</button><button class="small-btn del" onclick="del('assets','${esc(x.id)}')">Delete</button></td></tr>`).join('')+`</tbody></table>`;
@@ -517,35 +540,6 @@ async function makeAllDividendsHidden(){
   dividendVisibility=members.map(m=>({member_id:m.id,is_public:false}));
   renderPersonal();renderAllMembersPreview();renderAdminData();
   showMessage('সকল সদস্যের লভ্যাংশ Hidden করা হয়েছে ✓',true);
-}
-async function loadAdminUsers(){
-  const box=q('adminUsersList');if(!box||!adminUser)return;
-  box.textContent='তালিকা লোড হচ্ছে...';
-  const {data,error}=await sb.from('admin_users').select('user_id').order('user_id');
-  if(error){box.textContent='অ্যাডমিন তালিকা লোড করা যায়নি। Supabase RLS/SQL সেটআপ পরীক্ষা করুন।';return}
-  const table=document.createElement('table'),thead=document.createElement('thead');
-  thead.innerHTML='<tr><th>ক্রম</th><th>Supabase User UID</th><th>অ্যাকশন</th></tr>';table.append(thead);
-  const tbody=document.createElement('tbody');
-  (data||[]).forEach((u,i)=>{const tr=document.createElement('tr'),n=document.createElement('td'),id=document.createElement('td'),act=document.createElement('td');
-    n.textContent=String(i+1);id.textContent=u.user_id;id.style.wordBreak='break-all';
-    if(String(u.user_id)===String(adminUser.id)){act.textContent='বর্তমান অ্যাকাউন্ট'}else{const b=document.createElement('button');b.type='button';b.className='small-btn del';b.textContent='অ্যাডমিন বাদ দিন';b.addEventListener('click',()=>removeAdminUser(u.user_id));act.append(b)}
-    tr.append(n,id,act);tbody.append(tr)});
-  table.append(tbody);box.replaceChildren(table);
-}
-async function addAdminUser(e){
-  e.preventDefault();if(!adminUser)return;const uid=q('newAdminUid').value.trim();
-  const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  if(!uuid.test(uid)){showMessage('সঠিক Supabase User UID দিন।',false);return}
-  if(uid===adminUser.id){showMessage('আপনি ইতিমধ্যে অ্যাডমিন।',false);return}
-  const {error}=await sb.from('admin_users').insert({user_id:uid});
-  if(error){showMessage(error.code==='23505'?'এই UID আগেই অ্যাডমিন তালিকায় আছে।':'অ্যাডমিন যোগ করা যায়নি। Supabase RLS/SQL সেটআপ ও UID পরীক্ষা করুন।',false);return}
-  q('adminUserForm').reset();showMessage('নতুন অ্যাডমিন সফলভাবে যুক্ত হয়েছে।',true);await loadAdminUsers();
-}
-async function removeAdminUser(uid){
-  if(!adminUser||uid===adminUser.id)return;if(!confirm('এই ব্যক্তির অ্যাডমিন অনুমতি বাতিল করবেন?'))return;
-  const {error}=await sb.from('admin_users').delete().eq('user_id',uid);
-  if(error){showMessage('অ্যাডমিন বাদ দেওয়া যায়নি। Supabase RLS সেটআপ পরীক্ষা করুন।',false);return}
-  showMessage('অ্যাডমিন অনুমতি বাতিল করা হয়েছে।',true);await loadAdminUsers();
 }
 function openManagement(name){document.querySelectorAll('.admin-data').forEach(x=>x.classList.remove('active'));q('managementArea').style.display='block';const target=q('manage'+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.classList.add('active');renderAdminData()}
 function setMenu(open){const menu=q('mobileMenu'),overlay=q('menuOverlay'),btn=q('menuBtn');menu.classList.toggle('open',open);overlay.classList.toggle('show',open);btn.setAttribute('aria-expanded',String(open));document.body.classList.toggle('menu-open',open)}
@@ -655,7 +649,8 @@ function downloadPersonalReport(){
   const detailYears=selectedYears(y);
   const title=`${m.name} — ব্যক্তিগত হিসাব`;
   const subtitle=y==='all'?'সকল বছরের বিস্তারিত মাসভিত্তিক হিসাব':`${y} সালের বিস্তারিত মাসভিত্তিক হিসাব`;
-  const paidTotal=memberPaid(m,y), dueTotal=memberDue(m,y);
+  const paidTotal=memberPaid(m,y), dueTotal=memberDue(m,y), annualPaid=memberAnnualPaid(m,y);
+  const annualTable=`<h3>বাৎসরিক চাঁদার হিসাব</h3><div class="table-wrap"><table><thead><tr><th>সাল</th><th>বাৎসরিক চাঁদা</th></tr></thead><tbody>${annualRowsForMember(m,y).map(a=>`<tr><td>${esc(a.year)}</td><td>${money(a.amount)}</td></tr>`).join('')||'<tr><td colspan="2">কোনো বাৎসরিক চাঁদা নেই</td></tr>'}</tbody><tfoot><tr class="total-row"><td>মোট</td><td>${money(annualPaid)}</td></tr></tfoot></table></div>`;
   const dividend=memberDividend(m);
   const grandTotal=paidTotal+dividend;
   const summary=y==='all'
@@ -679,6 +674,7 @@ function downloadPersonalReport(){
     })).join('');
     body=`<div class="table-wrap"><table class="personal-report-table"><thead><tr><th>সাল</th><th>মাস</th><th>পরিশোধ</th><th>বাকি</th></tr></thead><tbody>${detailRows}</tbody></table></div>${summary}`;
   }
+  body=annualTable+body;
   downloadHtmlFile(`personal-${String(y).replace(/[^0-9a-zA-Z_-]/g,'')}-${String(m.name).replace(/[^\u0980-\u09FFa-zA-Z0-9_-]+/g,'-')}.html`,reportShell(title,subtitle,body,false));
 }
 function downloadAllMembersReport(){
@@ -690,14 +686,17 @@ function downloadAllMembersReport(){
     const totalCells=years.map(v=>`<td>${totalPaid(v)>0?Number(totalPaid(v)).toLocaleString('bn-BD'):''}</td>`).join('');
     const equalColWidth=(75/(years.length+2)).toFixed(4);
     const equalCols=years.length+2;
-    const body=`<div class="table-wrap"><table class="all-years-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:equalCols},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th>${years.map(v=>`<th>${esc(v)}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${totalCells}<td>${Number(totalPaid('all')).toLocaleString('bn-BD')}</td><td>${Number(totalDue('all')).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
+    const annualTable=`<h3>সকল বছরের বাৎসরিক চাঁদার হিসাব</h3><div class="table-wrap"><table><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th><th>সাল</th><th>বাৎসরিক চাঁদা</th></tr></thead><tbody>${annualContributions.slice().sort((a,b)=>Number(a.year)-Number(b.year)).map((a,i)=>{const m=members.find(x=>String(x.id)===String(a.member_id))||{};return `<tr><td>${Number(i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name||'')}</td><td>${esc(a.year)}</td><td>${money(a.amount)}</td></tr>`}).join('')||'<tr><td colspan="4">কোনো বাৎসরিক চাঁদা নেই</td></tr>'}</tbody><tfoot><tr class="total-row"><td colspan="3">সর্বমোট</td><td>${money(totalAnnualPaid('all'))}</td></tr></tfoot></table></div>`;
+    const body=annualTable+`<div class="table-wrap"><table class="all-years-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:equalCols},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th>${years.map(v=>`<th>${esc(v)}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${totalCells}<td>${Number(totalPaid('all')).toLocaleString('bn-BD')}</td><td>${Number(totalDue('all')).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
     downloadHtmlFile('all-members-all-years.html',reportShell('সকল বছরের সকল সদস্যদের হিসাব','সকল বছরের বিস্তারিত হিসাব',body,true));return;
   }
   let rows='';
   members.forEach((m,i)=>{rows+=`<tr><td>${Number(m.serial_no||i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name)}</td>`+months.map((_,mi)=>`<td>${paidCell(m,y,mi+1)}</td>`).join('')+`<td>${Number(memberPaid(m,y)).toLocaleString('bn-BD')}</td><td>${Number(memberDue(m,y)).toLocaleString('bn-BD')}</td></tr>`});
   const monthTotals=months.map((_,mi)=>{const x=payments.filter(p=>isCountablePayment(p)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===mi+1).reduce((s,p)=>s+Number(p.paid_amount||0),0);return `<td>${x>0?Number(x).toLocaleString('bn-BD'):''}</td>`}).join('');
   const equalColWidth=(75/14).toFixed(4);
-  const body=`<div class="table-wrap"><table class="monthly-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:14},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${monthTotals}<td>${Number(totalPaid(y)).toLocaleString('bn-BD')}</td><td>${Number(totalDue(y)).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
+  const annualForYear=annualContributions.filter(a=>Number(normalizeYear(a.year))===Number(normalizeYear(y)));
+  const annualTable=`<h3>${esc(y)} সালের বাৎসরিক চাঁদার হিসাব</h3><div class="table-wrap"><table><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th><th>বাৎসরিক চাঁদা</th></tr></thead><tbody>${annualForYear.map((a,i)=>{const m=members.find(x=>String(x.id)===String(a.member_id))||{};return `<tr><td>${Number(i+1).toLocaleString('bn-BD')}</td><td class="name">${esc(m.name||'')}</td><td>${money(a.amount)}</td></tr>`}).join('')||'<tr><td colspan="3">কোনো বাৎসরিক চাঁদা নেই</td></tr>'}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td><td>${money(totalAnnualPaid(y))}</td></tr></tfoot></table></div>`;
+  const body=annualTable+`<div class="table-wrap"><table class="monthly-report-table" style="--equal-col-width:${equalColWidth}%"><colgroup><col class="serial-col"><col class="name-col">${Array.from({length:14},()=>'<col class="equal-col">').join('')}</colgroup><thead><tr><th>ক্রমিক</th><th class="name">সদস্যের নাম</th>${months.map(m=>`<th>${m}</th>`).join('')}<th>মোট পরিশোধ</th><th>মোট বাকি</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="total-row"><td colspan="2">সর্বমোট</td>${monthTotals}<td>${Number(totalPaid(y)).toLocaleString('bn-BD')}</td><td>${Number(totalDue(y)).toLocaleString('bn-BD')}</td></tr></tfoot></table></div>`;
   downloadHtmlFile(`all-members-${y}.html`,reportShell(`${y} সালের সকল সদস্যদের হিসাব`,'প্রতি মাসে শুধু পরিশোধের পরিমাণ দেখানো হয়েছে',body,true));
 }
 function csvDownload(name,rows){const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
@@ -707,14 +706,13 @@ function downloadAssetsCSV(){csvDownload('fund-assets.csv',[['বছর','খা
 document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
-  q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());
+  q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());q('annualManageYear').addEventListener('change',()=>renderAdminData());q('annualManageMember').addEventListener('change',()=>renderAdminData());
   q('loginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
-  q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);if(value==='admins')loadAdminUsers();q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
-  q('adminUserForm').addEventListener('submit',addAdminUser);
+  q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('saveWebSettings').addEventListener('click',saveWebSettings);q('resetWebSettings').addEventListener('click',resetWebSettings);q('logoFileInput').addEventListener('change',e=>uploadWebsiteLogo(e.target.files?.[0]||null));
   q('colorSettingsGrid').addEventListener('click',e=>{const b=e.target.closest('[data-open-color]');if(b)openColorPalette(b.dataset.openColor)});
-  q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
+  q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('annualForm').addEventListener('submit',e=>{e.preventDefault();saveAnnual()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
   applyWebSettings(DEFAULT_WEB_SETTINGS);
   route();
   // Never make startup wait for Supabase/database. The interface is usable immediately.

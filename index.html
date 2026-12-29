@@ -120,6 +120,7 @@
           <option value="">-- যুক্ত করার বিষয় নির্বাচন করুন --</option>
           <option value="member" data-setting-key="member">নতুন সদস্য</option>
           <option value="payment" data-setting-key="payment">মাসিক জমা</option>
+          <option value="annual" data-setting-key="annual">বাৎসরিক চাঁদা</option>
           <option value="profit" data-setting-key="profit">লভ্যাংশ</option>
           <option value="expense" data-setting-key="expense">বিবিধ খরচ</option>
           <option value="asset" data-setting-key="asset">অবশিষ্ট তহবিলের খাত</option>
@@ -132,6 +133,8 @@
         <form id="memberForm" class="admin-form"><h3>👤 নতুন সদস্য</h3><input name="id" type="hidden"><input name="name" required placeholder="সদস্যের নাম"><input name="address" placeholder="ঠিকানা"><input name="mobile" placeholder="মোবাইল নম্বর"><div class="form-actions"><button class="btn btn-primary">সদস্য সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('memberForm')">পরিষ্কার</button></div></form>
 
         <form id="paymentForm" class="admin-form"><h3>💰 মাসিক জমা</h3><input name="id" type="hidden"><select name="member_id" id="payMember" required></select><input name="year" id="paymentYear" type="text" inputmode="numeric" autocomplete="off" required maxlength="4" pattern="[0-9০-৯]{4}" placeholder="সাল লিখুন, যেমন ২০২৩"><select name="month" required><option value="">-- শুরুর মাস নির্বাচন করুন --</option><option value="1">জানুয়ারি</option><option value="2">ফেব্রুয়ারি</option><option value="3">মার্চ</option><option value="4">এপ্রিল</option><option value="5">মে</option><option value="6">জুন</option><option value="7">জুলাই</option><option value="8">আগস্ট</option><option value="9">সেপ্টেম্বর</option><option value="10">অক্টোবর</option><option value="11">নভেম্বর</option><option value="12">ডিসেম্বর</option></select><input name="month_count" type="number" min="1" max="12" value="1" required placeholder="কত মাস"><input name="paid_amount" type="number" min="0" step="0.01" required placeholder="মোট জমার পরিমাণ"><div class="form-actions"><button class="btn btn-primary">জমা সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('paymentForm')">পরিষ্কার</button></div></form>
+
+        <form id="annualForm" class="admin-form"><h3>📅 বাৎসরিক চাঁদা</h3><input name="id" type="hidden"><select name="member_id" id="annualMember" required></select><input name="year" id="annualYear" type="text" inputmode="numeric" autocomplete="off" required maxlength="4" pattern="[0-9০-৯]{4}" placeholder="সাল লিখুন, যেমন ২০২৩"><input name="amount" type="number" min="0" step="0.01" required placeholder="চাঁদার পরিমাণ"><div class="form-actions"><button class="btn btn-primary">বাৎসরিক চাঁদা সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('annualForm')">পরিষ্কার</button></div></form>
 
         <form id="profitForm" class="admin-form"><h3>📈 লভ্যাংশ</h3><input name="id" type="hidden"><input name="year" id="profitYear" type="text" inputmode="numeric" autocomplete="off" required maxlength="4" pattern="[0-9০-৯]{4}" placeholder="সাল লিখুন, যেমন ২০২৩"><input name="description" required placeholder="লভ্যাংশের বিবরণ"><input name="total_profit" type="number" min="0" required placeholder="মোট লভ্যাংশ"><div class="form-actions"><button class="btn btn-primary">লভ্যাংশ সংরক্ষণ</button><button type="button" class="btn btn-light" onclick="resetForm('profitForm')">পরিষ্কার</button></div></form>
 
@@ -148,13 +151,13 @@
           <option value="">-- সম্পাদনার বিষয় নির্বাচন করুন --</option>
           <option value="members" data-setting-key="members">সদস্য ব্যবস্থাপনা</option>
           <option value="payments" data-setting-key="payments">জমা ব্যবস্থাপনা</option>
+          <option value="annuals" data-setting-key="annuals">বাৎসরিক চাঁদা ব্যবস্থাপনা</option>
           <option value="profits" data-setting-key="profits">লভ্যাংশ ব্যবস্থাপনা</option>
           <option value="expenses" data-setting-key="expenses">খরচ ব্যবস্থাপনা</option>
           <option value="assets" data-setting-key="assets">অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা</option>
           <option value="notices" data-setting-key="notices">নোটিশ ব্যবস্থাপনা</option>
           <option value="dividends" data-setting-key="dividends">সদস্য লভ্যাংশ প্রকাশ/গোপন</option>
           <option value="settings" data-setting-key="settings">⚙️ সফটওয়্যার সেটিংস</option>
-          <option value="admins">🛡️ অ্যাডমিন ব্যবস্থাপনা</option>
         </select>
         <button type="button" class="btn btn-primary admin-open" id="manageOpen">অনুসন্ধান করুন</button>
       </div>
@@ -162,6 +165,7 @@
       <div id="managementArea" class="management-area">
         <div id="manageMembers" class="admin-data"><h3>👥 সদস্য ব্যবস্থাপনা</h3><div id="adminMembers" class="table-wrap"></div></div>
         <div id="managePayments" class="admin-data"><h3>💰 জমা ব্যবস্থাপনা</h3><div class="management-filter"><label>সাল নির্বাচন করুন<select id="paymentManageYear"></select></label><label>মাস নির্বাচন করুন<select id="paymentManageMonth"><option value="">-- মাস নির্বাচন করুন --</option><option value="all">সকল মাস</option><option value="1">জানুয়ারি</option><option value="2">ফেব্রুয়ারি</option><option value="3">মার্চ</option><option value="4">এপ্রিল</option><option value="5">মে</option><option value="6">জুন</option><option value="7">জুলাই</option><option value="8">আগস্ট</option><option value="9">সেপ্টেম্বর</option><option value="10">অক্টোবর</option><option value="11">নভেম্বর</option><option value="12">ডিসেম্বর</option></select></label><label>সদস্য নির্বাচন করুন<select id="paymentManageMember"><option value="">-- সদস্য নির্বাচন করুন --</option></select></label></div><div id="adminPayments" class="table-wrap"></div></div>
+        <div id="manageAnnuals" class="admin-data"><h3>📅 বাৎসরিক চাঁদা ব্যবস্থাপনা</h3><div class="management-filter"><label>সাল নির্বাচন করুন<select id="annualManageYear"></select></label><label>সদস্য নির্বাচন করুন<select id="annualManageMember"><option value="">-- সদস্য নির্বাচন করুন --</option></select></label></div><div id="adminAnnuals" class="table-wrap"></div></div>
         <div id="manageProfits" class="admin-data"><h3>📈 লভ্যাংশ ব্যবস্থাপনা</h3><div id="adminProfits" class="table-wrap"></div></div>
         <div id="manageExpenses" class="admin-data"><h3>🧾 খরচ ব্যবস্থাপনা</h3><div id="adminExpenses" class="table-wrap"></div></div>
         <div id="manageAssets" class="admin-data"><h3>🏦 অবশিষ্ট তহবিলের খাত ব্যবস্থাপনা</h3><div id="adminAssets" class="table-wrap"></div></div>
@@ -208,18 +212,6 @@
             <button type="button" class="btn btn-light" id="resetWebSettings">↩️ ডিফল্ট সেটিংস</button>
           </div>
           <div id="settingsMsg" class="message"></div><div class="settings-sql-note">প্রথমবার Supabase-এ সংরক্ষণ চালু করতে <b>app_settings.sql</b> একবার SQL Editor-এ চালান। SQL না চালালেও এই ডিভাইসে সেটিংস সংরক্ষিত থাকবে।</div>
-        </div>
-        <div id="manageAdmins" class="admin-data">
-          <h3>🛡️ অ্যাডমিন ব্যবস্থাপনা</h3>
-          <p class="muted">প্রথমে Supabase Authentication → Users থেকে ব্যক্তির অ্যাকাউন্ট তৈরি/ইনভাইট করুন। এরপর তার User UID এখানে যোগ করুন।</p>
-          <form id="adminUserForm" class="admin-user-form">
-            <label for="newAdminUid">নতুন অ্যাডমিনের Supabase User UID</label>
-            <input id="newAdminUid" type="text" autocomplete="off" spellcheck="false" required placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
-            <button class="btn btn-primary" type="submit">＋ অ্যাডমিন যুক্ত করুন</button>
-          </form>
-          <h4>বর্তমান অ্যাডমিন তালিকা</h4>
-          <div id="adminUsersList" class="table-wrap">তালিকা লোড হচ্ছে...</div>
-          <p class="muted">নিজের অ্যাডমিন অনুমতি নিজে বাতিল করা যাবে না। Supabase Dashboard-এর ভূমিকা আলাদা।</p>
         </div>
       </div>
       <div id="adminMsg" class="message"></div>

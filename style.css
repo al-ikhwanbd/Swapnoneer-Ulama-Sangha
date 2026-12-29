@@ -278,6 +278,3 @@ footer{background:var(--site-footer,#075238);color:#fff;text-align:center;paddin
 @media(max-width:700px){.color-modal-backdrop{padding:8px;align-items:flex-end}.color-modal{border-radius:20px 20px 0 0;max-height:91vh;padding:14px}.color-modal-grid{grid-template-columns:repeat(4,minmax(65px,1fr));gap:7px}.modal-palette-swatch{padding:5px}.modal-palette-swatch span{height:38px}.modal-palette-swatch small{font-size:10px}.color-open-btn{grid-template-columns:44px 1fr auto}.color-open-arrow{font-size:12px}.color-custom-row{grid-template-columns:1fr 1fr}.color-modal-preview{grid-column:2;height:44px}.color-custom-row label{grid-column:1}.color-custom-row>input[type=text]{grid-column:1 / -1;grid-row:2}}
 
 .settings-sql-note{margin-top:9px;padding:10px 12px;border-radius:10px;background:#fff8df;color:#6f5a15;font-size:12px;line-height:1.55}
-
-/* Admin management additions */
-.admin-user-form{display:grid;gap:10px;max-width:560px;margin:16px 0}.admin-user-form label{font-weight:700}.admin-user-form input{width:100%;min-width:0;padding:12px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.admin-user-form .btn{justify-self:start}
