@@ -240,7 +240,7 @@ async function load(){
     }
     members=m.data||[];payments=p.data||[];annualContributions=ac.data||[];profits=pr.data||[];expenses=e.data||[];assets=a.data||[];notices=n.data||[];dividendVisibility=dv?.data||[];
     fillYearSelectors();fillMemberSelectors();
-    renderTotal();renderPersonalTotal();renderProfitExpenseDetails();renderFund();renderNotices();renderAllMembersPreview();
+    renderTotal();renderPersonalTotal();renderProfitExpenseDetails();renderFund();renderNotices();
     dataLoaded=true;
   }catch(error){
     console.error('Initial data load failed:',error);
@@ -521,7 +521,7 @@ async function toggleDividendVisibility(memberId,isPublic){
   if(res.error){showMessage(res.error.message,false);return}
   const idx=dividendVisibility.findIndex(x=>String(x.member_id)===String(memberId));
   if(idx>=0)dividendVisibility[idx].is_public=isPublic; else dividendVisibility.push(row);
-  renderPersonal();renderAllMembersPreview();renderAdminData();showMessage(isPublic?'সদস্যের লভ্যাংশ Public করা হয়েছে ✓':'সদস্যের লভ্যাংশ Hidden করা হয়েছে ✓',true);
+  renderPersonal();renderAdminData();showMessage(isPublic?'সদস্যের লভ্যাংশ Public করা হয়েছে ✓':'সদস্যের লভ্যাংশ Hidden করা হয়েছে ✓',true);
 }
 async function makeAllDividendsPublic(){
   if(!adminUser){showMessage('অ্যাডমিন হিসেবে লগইন করুন।',false);return}
@@ -531,7 +531,7 @@ async function makeAllDividendsPublic(){
   const res=await sb.from('member_dividend_visibility').upsert(rows,{onConflict:'member_id'});
   if(res.error){showMessage(res.error.message,false);return}
   dividendVisibility=members.map(m=>({member_id:m.id,is_public:true}));
-  renderPersonal();renderAllMembersPreview();renderAdminData();
+  renderPersonal();renderAdminData();
   showMessage('সকল সদস্যের লভ্যাংশ Public করা হয়েছে ✓',true);
 }
 async function makeAllDividendsHidden(){
@@ -542,7 +542,7 @@ async function makeAllDividendsHidden(){
   const res=await sb.from('member_dividend_visibility').upsert(rows,{onConflict:'member_id'});
   if(res.error){showMessage(res.error.message,false);return}
   dividendVisibility=members.map(m=>({member_id:m.id,is_public:false}));
-  renderPersonal();renderAllMembersPreview();renderAdminData();
+  renderPersonal();renderAdminData();
   showMessage('সকল সদস্যের লভ্যাংশ Hidden করা হয়েছে ✓',true);
 }
 function openManagement(name){document.querySelectorAll('.admin-data').forEach(x=>x.classList.remove('active'));q('managementArea').style.display='block';const target=q('manage'+name.charAt(0).toUpperCase()+name.slice(1));if(target)target.classList.add('active');renderAdminData()}
