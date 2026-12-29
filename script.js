@@ -510,7 +510,7 @@ function renderAdminData(){
 async function checkAdmin(){if(!sb)return;try{const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;adminUser=session?.user||null;if(!adminUser){q('loginBox').hidden=false;q('adminBox').hidden=true;return}const {data,error}=await sb.from('admin_users').select('user_id').eq('user_id',adminUser.id).maybeSingle();if(error||!data){q('loginBox').hidden=false;q('adminBox').hidden=true;q('loginMsg').textContent=error?'অ্যাডমিন অনুমতি যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return}q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';if(dataLoaded)await renderAdminData()}catch(error){console.error('Admin check failed:',error);adminUser=null;q('loginBox').hidden=false;q('adminBox').hidden=true;showMessage(formatSupabaseAuthError(error),false,'loginMsg')}}
 function formatSupabaseAuthError(error){const message=String(error?.message||error||'').trim();const status=Number(error?.status||0);if(error?.name==='AbortError')return 'Supabase উত্তর দিতে বেশি সময় নিচ্ছে। Internet বা Supabase Project connection পরীক্ষা করুন।';if(!message)return 'Supabase-এর সাথে সংযোগ করা যাচ্ছে না।';if(status===429)return 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';if(status===400)return /invalid login credentials/i.test(message)?'ইমেইল বা পাসওয়ার্ড সঠিক নয়।':'Supabase Auth request গ্রহণ করেনি: '+message;if(status>=500)return 'Supabase Auth সার্ভার থেকে উত্তর পাওয়া যাচ্ছে না। Project-এর Auth service পরীক্ষা করুন।';if(/failed to fetch|network|fetch|cors|load failed/i.test(message))return 'Supabase Auth request পাঠানো যাচ্ছে না। Internet, Project URL/Publishable Key, অথবা Auth service পরীক্ষা করুন।';return message}
 async function login(){if(!sb){showMessage('Supabase configuration পাওয়া যায়নি।',false,'loginMsg');return}const email=q('adminEmail').value.trim();const password=q('adminPassword').value;if(!email||!password){showMessage('ইমেইল ও পাসওয়ার্ড দিন।',false,'loginMsg');return}const btn=q('loginBtn');if(btn){btn.disabled=true;btn.dataset.oldText=btn.textContent;btn.textContent='লগইন হচ্ছে...'}showMessage('লগইন হচ্ছে...',true,'loginMsg');try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){showMessage(formatSupabaseAuthError(error),false,'loginMsg');return}adminUser=data?.user||null;const {data:adminGrant,error:grantError}=await sb.from('admin_users').select('user_id').eq('user_id',adminUser?.id).maybeSingle();if(grantError||!adminGrant){await sb.auth.signOut();adminUser=null;showMessage(grantError?'অ্যাডমিন অনুমতি যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।',false,'loginMsg');location.reload();return}q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser?.email||email;showMessage('লগইন সফল হয়েছে।',true,'loginMsg');if(!dataLoaded){showMessage('তথ্য লোড হচ্ছে, অনুগ্রহ করে এক মুহূর্ত অপেক্ষা করুন।',true,'loginMsg');}else await renderAdminData();q('adminPassword').value=''}catch(error){console.error('Admin login failed:',error);showMessage(formatSupabaseAuthError(error),false,'loginMsg')}finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldText||'লগইন'}}}
-async function logout(){await sb.auth.signOut();location.hash='admin';location.reload()}
+async function logout(){try{localStorage.removeItem(GENERAL_ENTRY_GATE_KEY)}catch(_){}await sb.auth.signOut();location.hash='admin';location.reload()}
 function openForm(name){document.querySelectorAll('.admin-form').forEach(f=>f.classList.remove('active'));const f=q(name+'Form');if(f)f.classList.add('active')}
 async function toggleDividendVisibility(memberId,isPublic){
   const row={member_id:memberId,is_public:isPublic};
@@ -701,6 +701,7 @@ function downloadAllMembersCSV(){const y=q('allMembersYear').value||'all';const 
 function downloadAssetsCSV(){csvDownload('fund-assets.csv',[['বছর','খাত','বিস্তারিত','পরিমাণ','তারিখ'],...assets.map(a=>[a.year,a.category,a.description,a.amount,a.date])])}
 
 const GENERAL_ENTRY_USER_ID='eb0dd034-fd93-4244-866b-ac354b82780f';
+const GENERAL_ENTRY_GATE_KEY='swapnoneer_general_entry_verified_v1';
 let siteAppStarted=false;
 function showSiteAccess(message='',success=false){
   const gate=q('siteAccessGate');if(gate)gate.hidden=false;
@@ -722,6 +723,7 @@ async function generalEntryLogin(){
     const {data,error}=await sb.auth.signInWithPassword({email,password});
     if(error)throw error;
     if(data?.user?.id!==GENERAL_ENTRY_USER_ID){await sb.auth.signOut();showSiteAccess('এই অ্যাকাউন্টটি সাধারণ ওয়েবসাইটে প্রবেশের জন্য অনুমোদিত নয়।');return}
+    try{localStorage.setItem(GENERAL_ENTRY_GATE_KEY,'1')}catch(_){}
     q('siteAccessPassword').value='';await startSiteAfterAuth();
   }catch(error){console.error('General site login failed:',error);showSiteAccess(formatSupabaseAuthError(error))}
   finally{btn.disabled=false;btn.textContent='লগইন'}
@@ -730,17 +732,15 @@ async function initializeSiteAccess(){
   if(!sb){showSiteAccess('Supabase configuration পাওয়া যায়নি।');hideLaunchScreen();return}
   showSiteAccess('প্রবেশের অবস্থা যাচাই হচ্ছে...',true);
   try{
+    // General entry approval is independent of Supabase Auth because admin login replaces the auth session.
+    let gatePassed=false;try{gatePassed=localStorage.getItem(GENERAL_ENTRY_GATE_KEY)==='1'}catch(_){}
+    if(gatePassed){await startSiteAfterAuth();return}
     const {data,error}=await sb.auth.getSession();if(error)throw error;
-    const user=data?.session?.user;
-    if(user?.id===GENERAL_ENTRY_USER_ID){await startSiteAfterAuth();return}
-    if(user){
-      const {data:admin,error:adminError}=await sb.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
-      if(!adminError&&admin){await startSiteAfterAuth();return}
-      await sb.auth.signOut();
-    }
+    if(data?.session)await sb.auth.signOut();
     showSiteAccess();hideLaunchScreen();
   }catch(error){console.error('Site entry check failed:',error);showSiteAccess(formatSupabaseAuthError(error));hideLaunchScreen()}
 }
+
 document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
