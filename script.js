@@ -509,7 +509,7 @@ function renderAdminData(){
 }
 async function checkAdmin(){if(!sb)return;try{const {data:{session},error:sessionError}=await sb.auth.getSession();if(sessionError)throw sessionError;adminUser=session?.user||null;if(!adminUser){q('loginBox').hidden=false;q('adminBox').hidden=true;return}const {data,error}=await sb.from('admin_users').select('user_id').eq('user_id',adminUser.id).maybeSingle();if(error||!data){q('loginBox').hidden=false;q('adminBox').hidden=true;q('loginMsg').textContent=error?'অ্যাডমিন অনুমতি যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।';return}q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser.email||'Admin';if(dataLoaded)await renderAdminData()}catch(error){console.error('Admin check failed:',error);adminUser=null;q('loginBox').hidden=false;q('adminBox').hidden=true;showMessage(formatSupabaseAuthError(error),false,'loginMsg')}}
 function formatSupabaseAuthError(error){const message=String(error?.message||error||'').trim();const status=Number(error?.status||0);if(error?.name==='AbortError')return 'Supabase উত্তর দিতে বেশি সময় নিচ্ছে। Internet বা Supabase Project connection পরীক্ষা করুন।';if(!message)return 'Supabase-এর সাথে সংযোগ করা যাচ্ছে না।';if(status===429)return 'অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।';if(status===400)return /invalid login credentials/i.test(message)?'ইমেইল বা পাসওয়ার্ড সঠিক নয়।':'Supabase Auth request গ্রহণ করেনি: '+message;if(status>=500)return 'Supabase Auth সার্ভার থেকে উত্তর পাওয়া যাচ্ছে না। Project-এর Auth service পরীক্ষা করুন।';if(/failed to fetch|network|fetch|cors|load failed/i.test(message))return 'Supabase Auth request পাঠানো যাচ্ছে না। Internet, Project URL/Publishable Key, অথবা Auth service পরীক্ষা করুন।';return message}
-async function login(){if(!sb){showMessage('Supabase configuration পাওয়া যায়নি।',false,'loginMsg');return}const email=q('adminEmail').value.trim();const password=q('adminPassword').value;if(!email||!password){showMessage('ইমেইল ও পাসওয়ার্ড দিন।',false,'loginMsg');return}const btn=q('loginBtn');if(btn){btn.disabled=true;btn.dataset.oldText=btn.textContent;btn.textContent='লগইন হচ্ছে...'}showMessage('লগইন হচ্ছে...',true,'loginMsg');try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){showMessage(formatSupabaseAuthError(error),false,'loginMsg');return}adminUser=data?.user||null;q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser?.email||email;showMessage('লগইন সফল হয়েছে।',true,'loginMsg');if(!dataLoaded){showMessage('তথ্য লোড হচ্ছে, অনুগ্রহ করে এক মুহূর্ত অপেক্ষা করুন।',true,'loginMsg');}else await renderAdminData();q('adminPassword').value=''}catch(error){console.error('Admin login failed:',error);showMessage(formatSupabaseAuthError(error),false,'loginMsg')}finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldText||'লগইন'}}}
+async function login(){if(!sb){showMessage('Supabase configuration পাওয়া যায়নি।',false,'loginMsg');return}const email=q('adminEmail').value.trim();const password=q('adminPassword').value;if(!email||!password){showMessage('ইমেইল ও পাসওয়ার্ড দিন।',false,'loginMsg');return}const btn=q('loginBtn');if(btn){btn.disabled=true;btn.dataset.oldText=btn.textContent;btn.textContent='লগইন হচ্ছে...'}showMessage('লগইন হচ্ছে...',true,'loginMsg');try{const {data,error}=await sb.auth.signInWithPassword({email,password});if(error){showMessage(formatSupabaseAuthError(error),false,'loginMsg');return}adminUser=data?.user||null;const {data:adminGrant,error:grantError}=await sb.from('admin_users').select('user_id').eq('user_id',adminUser?.id).maybeSingle();if(grantError||!adminGrant){await sb.auth.signOut();adminUser=null;showMessage(grantError?'অ্যাডমিন অনুমতি যাচাই করা যায়নি।':'এই অ্যাকাউন্টে অ্যাডমিন অনুমতি নেই।',false,'loginMsg');location.reload();return}q('loginBox').hidden=true;q('adminBox').hidden=false;q('adminUser').textContent=adminUser?.email||email;showMessage('লগইন সফল হয়েছে।',true,'loginMsg');if(!dataLoaded){showMessage('তথ্য লোড হচ্ছে, অনুগ্রহ করে এক মুহূর্ত অপেক্ষা করুন।',true,'loginMsg');}else await renderAdminData();q('adminPassword').value=''}catch(error){console.error('Admin login failed:',error);showMessage(formatSupabaseAuthError(error),false,'loginMsg')}finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldText||'লগইন'}}}
 async function logout(){await sb.auth.signOut();location.hash='admin';location.reload()}
 function openForm(name){document.querySelectorAll('.admin-form').forEach(f=>f.classList.remove('active'));const f=q(name+'Form');if(f)f.classList.add('active')}
 async function toggleDividendVisibility(memberId,isPublic){
@@ -700,22 +700,57 @@ function csvDownload(name,rows){const csv='\ufeff'+rows.map(r=>r.map(v=>`"${Stri
 function downloadAllMembersCSV(){const y=q('allMembersYear').value||'all';const rows=[['ক্রমিক','সদস্যের নাম','বাৎসরিক চাঁদা',...(y==='all'?years:months),'মোট পরিশোধ','মোট বাকি']];members.forEach((m,i)=>rows.push([m.serial_no||i+1,m.name,memberAnnualPaid(m,y),...(y==='all'?years.map(v=>memberMonthlyPaid(m,v)):months.map((_,mi)=>payments.filter(p=>isCountablePayment(p)&&String(p.member_id)===String(m.id)&&Number(normalizeYear(p.year))===Number(normalizeYear(y))&&Number(p.month)===mi+1).reduce((s,p)=>s+Number(p.paid_amount||0),0))),memberPaid(m,y),memberDue(m,y)]));csvDownload(`members-${y}.csv`,rows)}
 function downloadAssetsCSV(){csvDownload('fund-assets.csv',[['বছর','খাত','বিস্তারিত','পরিমাণ','তারিখ'],...assets.map(a=>[a.year,a.category,a.description,a.amount,a.date])])}
 
+const GENERAL_ENTRY_USER_ID='eb0dd034-fd93-4244-866b-ac354b82780f';
+let siteAppStarted=false;
+function showSiteAccess(message='',success=false){
+  const gate=q('siteAccessGate');if(gate)gate.hidden=false;
+  const msg=q('siteAccessMsg');if(msg){msg.textContent=message;msg.className='site-access-message'+(success?' success':'');}
+}
+async function startSiteAfterAuth(){
+  if(siteAppStarted)return;siteAppStarted=true;
+  q('siteAccessGate').hidden=true;
+  hideLaunchScreen();
+  dataLoadPromise=load().then(()=>{if(adminUser&&dataLoaded)renderAdminData()});
+  await checkAdmin();
+}
+async function generalEntryLogin(){
+  if(!sb){showSiteAccess('Supabase সংযোগ পাওয়া যায়নি।');return}
+  const email=q('siteAccessEmail').value.trim();const password=q('siteAccessPassword').value;
+  if(!email||!password){showSiteAccess('ইমেইল ও পাসওয়ার্ড লিখুন।');return}
+  const btn=q('siteAccessBtn');btn.disabled=true;btn.textContent='লগইন হচ্ছে...';showSiteAccess('লগইন যাচাই হচ্ছে...',true);
+  try{
+    const {data,error}=await sb.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    if(data?.user?.id!==GENERAL_ENTRY_USER_ID){await sb.auth.signOut();showSiteAccess('এই অ্যাকাউন্টটি সাধারণ ওয়েবসাইটে প্রবেশের জন্য অনুমোদিত নয়।');return}
+    q('siteAccessPassword').value='';await startSiteAfterAuth();
+  }catch(error){console.error('General site login failed:',error);showSiteAccess(formatSupabaseAuthError(error))}
+  finally{btn.disabled=false;btn.textContent='লগইন'}
+}
+async function initializeSiteAccess(){
+  if(!sb){showSiteAccess('Supabase configuration পাওয়া যায়নি।');hideLaunchScreen();return}
+  showSiteAccess('প্রবেশের অবস্থা যাচাই হচ্ছে...',true);
+  try{
+    const {data,error}=await sb.auth.getSession();if(error)throw error;
+    const user=data?.session?.user;
+    if(user?.id===GENERAL_ENTRY_USER_ID){await startSiteAfterAuth();return}
+    if(user){
+      const {data:admin,error:adminError}=await sb.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+      if(!adminError&&admin){await startSiteAfterAuth();return}
+      await sb.auth.signOut();
+    }
+    showSiteAccess();hideLaunchScreen();
+  }catch(error){console.error('Site entry check failed:',error);showSiteAccess(formatSupabaseAuthError(error));hideLaunchScreen()}
+}
 document.addEventListener('DOMContentLoaded',()=>{
   q('footerYear').textContent=new Date().getFullYear();
   q('menuBtn').addEventListener('click',()=>setMenu(true));q('menuClose').addEventListener('click',()=>setMenu(false));q('menuOverlay').addEventListener('click',()=>setMenu(false));document.querySelectorAll('#mobileMenu a').forEach(a=>a.addEventListener('click',()=>setMenu(false)));window.addEventListener('hashchange',route);
   q('personalForm').addEventListener('submit',e=>{e.preventDefault();renderPersonal()});q('membersForm').addEventListener('submit',e=>{e.preventDefault();renderAllMembers()});q('paymentManageYear').addEventListener('change',()=>renderAdminData());q('paymentManageMonth').addEventListener('change',()=>renderAdminData());q('paymentManageMember').addEventListener('change',()=>renderAdminData());q('annualManageYear').addEventListener('change',()=>renderAdminData());q('annualManageMember').addEventListener('change',()=>renderAdminData());
   q('loginBtn').addEventListener('click',login);q('logoutBtn').addEventListener('click',logout);
+  q('siteAccessForm').addEventListener('submit',e=>{e.preventDefault();generalEntryLogin()});
   q('addOpen').addEventListener('click',()=>{const value=q('addSelect').value;if(!value){showMessage('আগে একটি যুক্ত করার বিষয় নির্বাচন করুন।',false);return}openForm(value);q('addArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('manageOpen').addEventListener('click',()=>{const value=q('manageSelect').value;if(!value){showMessage('আগে একটি সম্পাদনার বিষয় নির্বাচন করুন।',false);return}openManagement(value);q('managementArea').scrollIntoView({behavior:'smooth',block:'start'})});
   q('saveWebSettings').addEventListener('click',saveWebSettings);q('resetWebSettings').addEventListener('click',resetWebSettings);q('logoFileInput').addEventListener('change',e=>uploadWebsiteLogo(e.target.files?.[0]||null));
   q('colorSettingsGrid').addEventListener('click',e=>{const b=e.target.closest('[data-open-color]');if(b)openColorPalette(b.dataset.openColor)});
   q('memberForm').addEventListener('submit',e=>{e.preventDefault();saveMember()});q('paymentForm').addEventListener('submit',e=>{e.preventDefault();savePayment()});q('annualForm').addEventListener('submit',e=>{e.preventDefault();saveAnnual()});q('profitForm').addEventListener('submit',e=>{e.preventDefault();saveProfit()});q('expenseForm').addEventListener('submit',e=>{e.preventDefault();saveExpense()});q('assetForm').addEventListener('submit',e=>{e.preventDefault();saveAsset()});q('noticeForm').addEventListener('submit',e=>{e.preventDefault();saveNotice()});
-  applyWebSettings(DEFAULT_WEB_SETTINGS);
-  route();
-  // Never make startup wait for Supabase/database. The interface is usable immediately.
-  hideLaunchScreen();
-  // Give the browser one paint cycle before starting large database reads.
-  setTimeout(()=>{ dataLoadPromise=load().then(()=>{if(adminUser&&dataLoaded)renderAdminData();}); },0);
-  // Auth/session check runs independently of public-data loading.
-  checkAdmin();
+  applyWebSettings(DEFAULT_WEB_SETTINGS);route();initializeSiteAccess();
 });
