@@ -705,11 +705,15 @@ const GENERAL_ENTRY_GATE_KEY='swapnoneer_general_entry_verified_v1';
 let siteAppStarted=false;
 function showSiteAccess(message='',success=false){
   const gate=q('siteAccessGate');if(gate)gate.hidden=false;
-  const msg=q('siteAccessMsg');if(msg){msg.textContent=message;msg.className='site-access-message'+(success?' success':'');}
+  const msg=q('siteAccessMsg');if(msg){msg.textContent=message;msg.className='message '+(success?'success':'error');}
 }
 async function startSiteAfterAuth(){
   if(siteAppStarted)return;siteAppStarted=true;
   q('siteAccessGate').hidden=true;
+  // The common website login always opens the members' personal-account page.
+  // Clear any old #admin route left in the browser before routing the app.
+  if(location.hash!=='#personal')history.replaceState(null,'',location.pathname+location.search+'#personal');
+  route();
   hideLaunchScreen();
   dataLoadPromise=load().then(()=>{if(adminUser&&dataLoaded)renderAdminData()});
   await checkAdmin();

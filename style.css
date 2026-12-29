@@ -280,16 +280,9 @@ footer{background:var(--site-footer,#075238);color:#fff;text-align:center;paddin
 .settings-sql-note{margin-top:9px;padding:10px 12px;border-radius:10px;background:#fff8df;color:#6f5a15;font-size:12px;line-height:1.55}
 
 
-/* Full-site email login gate styled to match the supplied reference screenshot. */
-.site-access-gate{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;align-items:stretch;overflow-y:auto;background:#f4f7f5;color:#17251f}
+/* Common website login uses the exact same login-card styling as admin login. */
+.site-access-gate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:22px;background:#fff;color:#17251f}
 .site-access-gate[hidden]{display:none!important}
-.site-access-header{height:276px;min-height:230px;flex:0 0 276px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#07543d;color:#fff;padding:28px 18px;border-bottom:3px solid #dce7e1}
-.site-access-header h1{margin:0 0 20px;font-size:clamp(27px,5.5vw,40px);line-height:1.35;font-weight:900;color:#fff}
-.site-access-header p{margin:0;font-size:clamp(15px,3.6vw,21px);line-height:1.5;color:#fff}
-.site-access-main{width:100%;max-width:850px;margin:0 auto;padding:150px 18px 90px;flex:1;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.025)}
-.site-access-form{max-width:520px;margin:5px auto}
-.site-access-form button{margin-top:14px}
+.site-access-form{width:100%;max-width:520px;margin:5px auto}
 .site-access-form button:disabled{opacity:.7;cursor:wait}
 .site-access-form .message{min-height:20px;text-align:center;font-size:14px}
-@media(max-width:600px){.site-access-header{height:276px;flex-basis:276px}.site-access-main{padding:150px 12px 70px}}
-@media(min-width:900px){.site-access-main{padding-top:90px}}.site-access-form{border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.04)}}
