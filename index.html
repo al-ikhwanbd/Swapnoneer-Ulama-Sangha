@@ -22,13 +22,25 @@
 </head>
 <body>
 <div id="siteAccessGate" class="site-access-gate" hidden>
-  <form id="siteAccessForm" class="login-card site-access-form" novalidate>
-    <h3>ওয়েবসাইট লগইন</h3>
-    <p class="muted">ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
-    <div class="login-fields"><input id="siteAccessEmail" type="email" inputmode="email" autocomplete="username" placeholder="ইমেইল" required><input id="siteAccessPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" required></div>
-    <button id="siteAccessBtn" class="btn btn-primary full" type="submit">🔐 লগইন</button>
-    <div id="siteAccessMsg" class="message" role="status" aria-live="polite"></div>
-  </form>
+  <header class="top-header">
+    <div class="nav container">
+      <div class="brand"><img class="logo" id="siteAccessLogo" src="Swapnoneer logo.png" alt="স্বপ্ননীড় উলামা সংঘের লোগো"><div class="brand-text"><strong id="siteAccessNameHeader">স্বপ্ননীড় উলামা সংঘ</strong><span id="siteAccessTagline">সংস্থার হিসাব অনলাইনে দেখুন</span></div></div>
+    </div>
+    <div class="hero"><div class="container"><h1 id="siteAccessNameHero">স্বপ্ননীড় উলামা সংঘ</h1><p id="siteAccessAddress">মোমেনশাহী, ঢাকা, বাংলাদেশ</p></div></div>
+  </header>
+  <main class="container main">
+    <section class="result-card site-access-panel">
+      <div class="section-title"><span class="title-icon">🔐</span><div><h2>ওয়েবসাইট প্রবেশ</h2><p>অনুমোদিত ব্যবহারকারীদের জন্য</p></div></div>
+      <form id="siteAccessForm" class="login-card site-access-form" novalidate>
+        <h3>সাধারণ লগইন</h3>
+        <p class="muted">অনুমোদিত ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+        <div class="login-fields"><input id="siteAccessEmail" type="email" inputmode="email" autocomplete="username" placeholder="ইমেইল" required><input id="siteAccessPassword" type="password" autocomplete="current-password" placeholder="পাসওয়ার্ড" required></div>
+        <button id="siteAccessBtn" class="btn btn-primary full" type="submit">🔐 লগইন</button>
+        <div id="siteAccessMsg" class="message" role="status" aria-live="polite"></div>
+      </form>
+    </section>
+  </main>
+  <footer><div class="container">© <span id="siteAccessYear"></span> <span id="siteAccessFooterName">স্বপ্ননীড় উলামা সংঘ</span><div class="footer-sub" id="siteAccessFooterSub">সকল অধিকার সংরক্ষিত</div></div></footer>
 </div>
 <div id="appLaunchScreen" class="app-launch-screen" aria-hidden="true"><img id="appLaunchLogo" src="Swapnoneer logo.png" alt=""><span>স্বপ্ননীড় উলামা সংঘ</span></div>
 <header class="top-header">
@@ -62,6 +74,7 @@
   <a href="#fund" data-view="fund"><span>💰</span><span class="menu-label">অবশিষ্ট তহবিলের খাত</span></a>
   <a href="#notices" data-view="notices"><span>📢</span><span class="menu-label">নোটিশ</span></a>
   <a href="#admin" data-view="admin"><span>🔐</span><span class="menu-label">এডমিন প্যানেল</span></a>
+  <button type="button" class="menu-logout" id="generalLogoutBtn">🚪 লগআউট</button>
 </nav>
 
 <main class="container main">

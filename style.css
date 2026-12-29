@@ -280,9 +280,12 @@ footer{background:var(--site-footer,#075238);color:#fff;text-align:center;paddin
 .settings-sql-note{margin-top:9px;padding:10px 12px;border-radius:10px;background:#fff8df;color:#6f5a15;font-size:12px;line-height:1.55}
 
 
-/* Common website login uses the exact same login-card styling as admin login. */
-.site-access-gate{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:22px;background:#fff;color:#17251f}
+/* Common entry page mirrors the complete admin-login page layout and card styles. */
+.site-access-gate{position:fixed;inset:0;z-index:100000;display:block;overflow-y:auto;background:var(--site-bg,#f4f8f6);color:var(--text)}
 .site-access-gate[hidden]{display:none!important}
+.site-access-panel{margin:0 auto}
 .site-access-form{width:100%;max-width:520px;margin:5px auto}
 .site-access-form button:disabled{opacity:.7;cursor:wait}
 .site-access-form .message{min-height:20px;text-align:center;font-size:14px}
+.menu-logout{display:block;width:100%;margin:12px 0 0;padding:15px 14px;border:0;border-radius:12px;background:#fff0f0;color:#a32121;text-align:left;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
+.menu-logout:hover{background:#ffe1e1}
